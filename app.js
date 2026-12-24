@@ -291,7 +291,12 @@
       return;
     }
     b.classList.add('pulling');
-    setTimeout(function () { b.classList.remove('pulling'); }, 260);
+    var bd = $('board');
+    if (bd) bd.classList.add('lift');
+    setTimeout(function () {
+      b.classList.remove('pulling');
+      if (bd) bd.classList.remove('lift');
+    }, 380);
     openDay(d);
   });
 
