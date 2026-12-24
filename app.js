@@ -256,8 +256,10 @@
       if (d === TOTAL) cls += ' d30';
       var extra = d === TOTAL ? '<span class="lbl">' + ui.finaleLabel + '</span>' : '';
       html += '<button class="' + cls + '" type="button" data-day="' + d + '" aria-label="' + ar(d) + '">' +
+        (d === unlocked ? '<span class="paper" aria-hidden="true"></span>' : '') +
         (d === TOTAL ? '' : CORNER) +
         '<span class="n">' + ar(d) + '</span>' +
+        '<span class="pull" aria-hidden="true"></span>' +
         DOODLES[(d - 1) % 4] + extra + '</button>';
     }
     grid.innerHTML = html;
@@ -288,6 +290,8 @@
       toast(ui.locked.replace('{date}', fmtDate(dayDate(d))));
       return;
     }
+    b.classList.add('pulling');
+    setTimeout(function () { b.classList.remove('pulling'); }, 260);
     openDay(d);
   });
 
