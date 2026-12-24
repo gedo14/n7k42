@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08080a">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>&#183;</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="lock" id="lock">
+  <div class="lock-inner" id="lockInner">
+    <div class="lock-heart" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="32" height="32"><path d="M12 20.5s-7.5-4.6-9.3-9A5.2 5.2 0 0 1 12 6.6a5.2 5.2 0 0 1 9.3 4.9c-1.8 4.4-9.3 9-9.3 9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="keypad" id="keypad">
+      <button class="key" data-k="1" type="button">&#1633;</button>
+      <button class="key" data-k="2" type="button">&#1634;</button>
+      <button class="key" data-k="3" type="button">&#1635;</button>
+      <button class="key" data-k="4" type="button">&#1636;</button>
+      <button class="key" data-k="5" type="button">&#1637;</button>
+      <button class="key" data-k="6" type="button">&#1638;</button>
+      <button class="key" data-k="7" type="button">&#1639;</button>
+      <button class="key" data-k="8" type="button">&#1640;</button>
+      <button class="key" data-k="9" type="button">&#1641;</button>
+      <span class="key-spacer" aria-hidden="true"></span>
+      <button class="key" data-k="0" type="button">&#1632;</button>
+      <button class="key key-del" data-k="del" type="button" aria-label="del">&#9003;</button>
+    </div>
+  </div>
+</div>
+
+<main class="app" id="app" hidden>
+  <header class="topbar">
+    <div class="topbar-txt">
+      <div class="progress" id="progress"></div>
+      <div class="tagline" id="tagline"></div>
+    </div>
+    <button class="sound" id="soundBtn" type="button" aria-label="sound" aria-pressed="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M4 9.5h3L11.5 6v12L7 14.5H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        <path class="wave" d="M14.8 9.2a4 4 0 0 1 0 5.6M17.2 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <path class="slash" d="M4.5 19.5 19.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </header>
+
+  <section class="days" id="days" aria-label="days"></section>
+  <p class="foot" id="foot"></p>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <article class="sheet-card" id="sheetCard" role="dialog" aria-modal="true">
+    <button class="sheet-close" id="sheetClose" type="button" aria-label="close">&#10005;</button>
+    <div class="fx" id="fx" aria-hidden="true"></div>
+    <div class="sheet-day" id="sheetDay"></div>
+    <figure class="sheet-photo" id="sheetPhoto" hidden>
+      <img id="sheetImg" alt="">
+    </figure>
+    <p class="sheet-text" id="sheetText"></p>
+    <div class="sheet-sign" id="sheetSign"></div>
+  </article>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<audio id="song" src="t.mp3" loop preload="auto"></audio>
+
+<script src="app.js"></script>
+</body>
+</html>
