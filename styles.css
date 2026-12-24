@@ -337,16 +337,17 @@ img{max-width:100%}
 .dr.locked .pull{opacity:.45}
 .dr.today{
   z-index:3;overflow:visible;
-  transform:translateY(-2px) scale(1.04);
+  transform:perspective(340px) translateY(-3px) rotateX(-9deg) scale(1.045);
+  transform-origin:50% 100%;
   animation:lit 3.6s ease-in-out infinite;
 }
 .dr.today::before{inset:4px}
 .dr .paper{
-  position:absolute;top:-8px;left:50%;width:25px;height:13px;border-radius:2px 2px 0 0;
+  position:absolute;top:-12px;left:50%;width:28px;height:17px;border-radius:2px 2px 0 0;
   transform:translateX(-50%) rotate(-3deg);
-  background:linear-gradient(#fffdfa,#f4eae1);
+  background:linear-gradient(#fffdfa,#f4eae1 62%,#ece0d6);
   border:1px solid rgba(186,158,146,.55);border-bottom:0;
-  box-shadow:0 -1px 2px rgba(40,10,30,.22),inset 0 1px 0 #fff;
+  box-shadow:0 -1px 3px rgba(40,10,30,.26),inset 0 1px 0 #fff,inset 0 -3px 4px rgba(160,120,110,.14);
 }
 .dr.today .paper{animation:peek 4.6s ease-in-out infinite}
 @keyframes peek{0%,100%{transform:translateX(-50%) rotate(-3deg) translateY(0)}50%{transform:translateX(-50%) rotate(-1deg) translateY(-2px)}}
@@ -368,7 +369,7 @@ img{max-width:100%}
     inset 0 -2px 2px rgba(0,0,0,.14),
     0 10px 18px rgba(40,10,30,.42);
 }
-.dr.today:active,.dr.today.pulling{transform:translateY(-5px) scale(1.08)}
+.dr.today:active,.dr.today.pulling{transform:perspective(340px) translateY(-7px) rotateX(-13deg) scale(1.07)}
 
 /* tones */
 .t1{--face:#f7f1ec;color:#5b2b45}
