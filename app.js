@@ -1,28 +1,33 @@
 (function () {
   'use strict';
 
-  var TOTAL = 30;
-  var PIN_LEN = 7;
+  var TOTAL = 30, PIN_LEN = 7;
   var START_DATE = '2026-12-24';
-  var K_SEEN = 's1';
-  var K_SOUND = 's2';
+  var K_SEEN = 's1', K_SOUND = 's2', K_OPEN = 'o1';
   var DB = 'v1', STORE = 'k';
 
   var $ = function (id) { return document.getElementById(id); };
-  var lock = $('lock'), lockInner = $('lockInner'), dots = $('dots'), keypad = $('keypad');
-  var app = $('app'), daysEl = $('days'), progressEl = $('progress'), taglineEl = $('tagline'), footEl = $('foot');
-  var sheet = $('sheet'), sheetCard = $('sheetCard'), sheetDay = $('sheetDay'), sheetText = $('sheetText');
-  var sheetPhoto = $('sheetPhoto'), sheetImg = $('sheetImg'), sheetBackdrop = $('sheetBackdrop');
-  var sheetClose = $('sheetClose'), fx = $('fx'), toastEl = $('toast'), sheetSign = $('sheetSign');
-  var song = $('song'), soundBtn = $('soundBtn');
+  var lock = $('lock'), dots = $('dots'), keypad = $('keypad');
+  var stage = $('stage'), titleEl = $('title'), metaLine = $('metaLine'), inviteEl = $('invite');
+  var countLine = $('countLine'), leftLine = $('leftLine');
+  var plaqueName = $('plaqueName'), plaqueSub = $('plaqueSub');
+  var grid = $('grid'), openBtn = $('openBtn'), openLabel = $('openLabel');
+  var dayScreen = $('dayScreen'), dCaps = $('dCaps'), dTitle = $('dTitle'), dSub = $('dSub'), dLabel = $('dLabel');
+  var envelope = $('envelope'), seal = $('seal'), letter = $('letter');
+  var salutationEl = $('salutation'), letterPhoto = $('letterPhoto'), letterImg = $('letterImg');
+  var letterText = $('letterText'), letterSign = $('letterSign');
+  var openLetterBtn = $('openLetter'), openLetterLabel = $('openLetterLabel');
+  var closeDayBtn = $('closeDay'), closeDayLabel = $('closeDayLabel'), dayClose = $('dayClose');
+  var toastEl = $('toast'), song = $('song'), soundBtn = $('soundBtn');
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var audioBroken = false, soundOn = true, key = null, ui = null, unlocked = 1, lastYMD = '';
-  var sheetOpen = false, busy = false, objUrl = null;
+  var audioBroken = false, soundOn = true, key = null, ui = null;
+  var unlocked = 1, lastYMD = '', busy = false, objUrl = null, textsP = null;
+  var currentDay = 0, currentRec = null, dayOpen = false;
 
   try { soundOn = localStorage.getItem(K_SOUND) !== 'off'; } catch (e) {}
 
-  /* ---------- tiny helpers ---------- */
+  /* ---------- helpers ---------- */
   function ar(n) {
     var s = '', d = String(n);
     for (var i = 0; i < d.length; i++) s += String.fromCharCode(1632 + (+d[i]));
@@ -46,6 +51,35 @@
     if (isNaN(A) || isNaN(B)) return 0;
     return Math.round((B - A) / 86400000);
   }
+  function cairoOffset(ms) {
+    var d = new Date(ms);
+    var p = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Africa/Cairo', hour12: false,
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
+    }).formatToParts(d).reduce(function (a, x) { a[x.type] = x.value; return a; }, {});
+    var asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second);
+    return asUTC - ms;
+  }
+  function nextCairoMidnight(nowMs) {
+    var off = cairoOffset(nowMs);
+    var local = nowMs + off;
+    var nextLocal = Math.floor(local / 86400000) * 86400000 + 86400000;
+    var guess = nextLocal - off;
+    var off2 = cairoOffset(guess);
+    return nextLocal - off2;
+  }
+  function fmtDate(d) {
+    try { return new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' }).format(d); }
+    catch (e) { return ''; }
+  }
+  function fmtTime(d) {
+    try { return new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit', hour12: true }).format(d); }
+    catch (e) { return ''; }
+  }
+  function dayDate(d) {
+    var p = START_DATE.split('-');
+    return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + (d - 1), 12, 0, 0));
+  }
   function seenList() { try { return JSON.parse(localStorage.getItem(K_SEEN) || '[]') || []; } catch (e) { return []; } }
   function markSeen(d) {
     var s = seenList();
@@ -57,22 +91,23 @@
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2400);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 3200);
   }
 
   /* ---------- crypto ---------- */
+  var metaP = null;
   function meta() {
-    return fetch('m.json', { cache: 'no-store' }).then(function (r) { return r.json(); });
+    if (!metaP) metaP = fetch('m.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
+      .catch(function (e) { metaP = null; throw e; });
+    return metaP;
   }
   function derive(pin) {
     return meta().then(function (m) {
       var salt = b64d(m.salt);
       return crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey'])
         .then(function (base) {
-          return crypto.subtle.deriveKey(
-            { name: 'PBKDF2', salt: salt, iterations: m.iter, hash: 'SHA-256' },
-            base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
-          );
+          return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: m.iter, hash: 'SHA-256' },
+            base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
         });
     });
   }
@@ -86,18 +121,15 @@
       return JSON.parse(new TextDecoder().decode(buf));
     });
   }
-  var textsP = null;
-  function loadTexts() {
-    if (!textsP) {
-      textsP = decJSON('d.json', key).catch(function (e) { textsP = null; throw e; });
-    }
-    return textsP;
-  }
   function decBytes(rec, k) {
     return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(rec.iv) }, k, b64d(rec.ct));
   }
+  function loadTexts() {
+    if (!textsP) textsP = decJSON('d.json', key).catch(function (e) { textsP = null; throw e; });
+    return textsP;
+  }
 
-  /* ---------- remember the key on this device (non-extractable) ---------- */
+  /* ---------- remember key ---------- */
   function db() {
     return new Promise(function (res, rej) {
       var r = indexedDB.open(DB, 1);
@@ -155,10 +187,9 @@
   function wrong() {
     lock.classList.add('shake');
     setTimeout(function () { lock.classList.remove('shake'); }, 460);
-    buf = '';
-    paintDots();
-    busy = false;
+    buf = ''; busy = false;
     lock.classList.remove('busy');
+    paintDots();
   }
   function press(k) {
     if (busy) return;
@@ -172,20 +203,15 @@
     if (busy) return;
     busy = true;
     lock.classList.add('busy');
-    var pin = buf;
-    derive(pin).then(function (k) {
+    derive(buf).then(function (k) {
       return decJSON('u.json', k).then(function (u) { return { k: k, u: u }; });
     }).then(function (res) {
       key = res.k; ui = res.u;
       remember(key);
-      buf = '';
-      paintDots();
-      busy = false;
+      buf = ''; paintDots(); busy = false;
       lock.classList.remove('busy');
       enterApp(true);
-    }).catch(function () {
-      wrong();
-    });
+    }).catch(function () { wrong(); });
   }
   keypad.addEventListener('click', function (e) {
     var b = e.target.closest('.key');
@@ -199,7 +225,14 @@
     else if (e.key === 'Enter' && buf.length === PIN_LEN) checkPin();
   });
 
-  /* ---------- state ---------- */
+  /* ---------- grid ---------- */
+  var DOODLE_HEART = '<svg class="doodle" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 20s-6.6-4.1-8.2-7.8A4.6 4.6 0 0 1 12 7.4a4.6 4.6 0 0 1 8.2 4.8C18.6 15.9 12 20 12 20z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  var DOODLE_BOW = '<svg class="doodle" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 12c-2-3.4-6.4-3.4-6.4 0S10 15.4 12 12c2 3.4 6.4 3.4 6.4 0S14 8.6 12 12z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>';
+  var DOODLE_STAR = '<svg class="doodle" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 4l1.7 4.6 4.8.2-3.8 2.9 1.4 4.6L12 13.6l-4.1 2.7 1.4-4.6-3.8-2.9 4.8-.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+  var DOODLE_ROSE = '<svg class="doodle" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M12 5a7 7 0 0 1 0 14 5 5 0 0 1 0-10" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
+  var DOODLES = [DOODLE_HEART, DOODLE_ROSE, DOODLE_BOW, DOODLE_STAR];
+  var CORNER = '<span class="corner">&#10022;</span>';
+
   function computeUnlocked() {
     var now = cairoYMD(new Date());
     var diff = daysBetween(START_DATE, now);
@@ -207,157 +240,160 @@
     unlocked = Math.min(TOTAL, 1 + diff);
     return now;
   }
-  var LOCK_SVG = '<svg class="ic" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-  var HEART_SVG = '<svg class="ic" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 20.2s-6.8-4.2-8.5-8.2A4.7 4.7 0 0 1 12 7.2a4.7 4.7 0 0 1 8.5 4.8c-1.7 4-8.5 8.2-8.5 8.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
-  var STAR_SVG = '<svg class="ic" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 3.5l2.4 5.1 5.6.7-4.1 3.9 1 5.5-4.9-2.7-4.9 2.7 1-5.5L4 9.3l5.6-.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 
   function render() {
     var now = computeUnlocked();
     lastYMD = now;
-    progressEl.textContent = ui.progress.replace('{n}', ar(unlocked)).replace('{t}', ar(TOTAL));
-    taglineEl.textContent = ui.tagline;
-    footEl.textContent = ui.foot || '';
+    metaLine.textContent = ui.meta.replace('{date}', fmtDate(new Date())).replace('{n}', ar(unlocked));
+    inviteEl.textContent = ui.invite;
+    leftLine.textContent = unlocked >= TOTAL ? ui.lastLine : ui.left.replace('{n}', ar(TOTAL - unlocked));
     var seen = seenList(), html = '';
     for (var d = 1; d <= TOTAL; d++) {
-      var cls = 'day', ic = '', lbl = '';
-      if (d > unlocked) { cls += ' locked'; ic = LOCK_SVG; }
-      else if (d < unlocked) { cls += ' done'; ic = HEART_SVG; }
-      else { cls += ' today'; if (seen.indexOf(d) === -1) cls += ' new'; }
-      if (d === TOTAL) { cls += ' finale'; ic = d > unlocked ? LOCK_SVG : STAR_SVG; lbl = '<span class="lbl">' + ui.finaleLabel + '</span>'; }
+      var cls = 'dr t' + (((d - 1) % 11) + 1);
+      if (d > unlocked) cls += ' locked';
+      if (d === unlocked) cls += ' today';
+      if (d === 29) cls += ' d29';
+      if (d === TOTAL) cls += ' d30';
+      var extra = d === TOTAL ? '<span class="lbl">' + ui.finaleLabel + '</span>' : '';
       html += '<button class="' + cls + '" type="button" data-day="' + d + '" aria-label="' + ar(d) + '">' +
-        '<span class="num">' + ar(d) + '</span>' + ic + lbl + '</button>';
+        (d === TOTAL ? '' : CORNER) +
+        '<span class="n">' + ar(d) + '</span>' +
+        DOODLES[(d - 1) % 4] + extra + '</button>';
     }
-    daysEl.innerHTML = html;
+    grid.innerHTML = html;
+    tickCountdown();
   }
 
-  daysEl.addEventListener('click', function (e) {
-    var b = e.target.closest('.day');
+  var cdTimer = null;
+  function tickCountdown() {
+    if (!ui) return;
+    var now = Date.now();
+    var target = nextCairoMidnight(now);
+    var left = target - now;
+    var t;
+    if (left <= 1000) t = ui.cdNow;
+    else {
+      var h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
+      if (h > 0) t = ar(h) + ' ' + ui.h + (m > 0 ? ' ' + ui.and + ' ' + ar(m) + ' ' + ui.m : '');
+      else t = ar(Math.max(1, m)) + ' ' + ui.m;
+    }
+    countLine.textContent = ui.cd.replace('{t}', t).replace('{date}', fmtDate(new Date(target))).replace('{time}', fmtTime(new Date(target)));
+  }
+
+  grid.addEventListener('click', function (e) {
+    var b = e.target.closest('.dr');
     if (!b) return;
     var d = parseInt(b.getAttribute('data-day'), 10);
     if (d > unlocked) {
-      var n = d - unlocked;
-      var w = n === 1 ? ui.w1 : n === 2 ? ui.w2 : n >= 3 && n <= 10 ? ar(n) + ' ' + ui.wfew : ar(n) + ' ' + ui.wmany;
-      toast(ui.soon + ' ' + w);
+      toast(ui.locked.replace('{date}', fmtDate(dayDate(d))));
       return;
     }
     openDay(d);
   });
 
-  /* ---------- sheet ---------- */
-  var HEART_FX = '<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="M12 20.6S4.6 16 3 11.9A4.9 4.9 0 0 1 12 7.4a4.9 4.9 0 0 1 9 4.5c-1.6 4.1-9 8.7-9 8.7z" fill="currentColor"/></svg>';
-  var STAR_FX = '<svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="M12 2.5l1.9 6.2 6.6.2-5.3 3.9 1.9 6.3L12 15.2l-5.1 3.9 1.9-6.3-5.3-3.9 6.6-.2z" fill="currentColor"/></svg>';
-  var fxTimer = null;
-  function sparkle(count, finale) {
-    if (reduced) return;
-    fx.innerHTML = '';
-    for (var i = 0; i < count; i++) {
-      var s = document.createElement('span');
-      var isHeart = Math.random() < 0.55;
-      var size = (isHeart ? 9 : 7) + Math.random() * 7;
-      s.innerHTML = isHeart ? HEART_FX : STAR_FX;
-      s.style.width = size + 'px';
-      s.style.height = size + 'px';
-      s.style.color = isHeart ? 'rgba(216,180,106,.75)' : 'rgba(243,221,176,.7)';
-      var side = Math.random() < 0.5;
-      s.style.right = (side ? 3 + Math.random() * 8 : 89 + Math.random() * 8) + '%';
-      s.style.animationDelay = (Math.random() * (finale ? 1.8 : 0.7)) + 's';
-      s.style.animationDuration = (finale ? 3.6 : 2.6) + Math.random() * 1.2 + 's';
-      fx.appendChild(s);
-    }
-    clearTimeout(fxTimer);
-    fxTimer = setTimeout(function () { fx.innerHTML = ''; }, 6000);
+  /* ---------- wardrobe ---------- */
+  function openWardrobe(remember) {
+    stage.classList.add('open');
+    if (remember) { try { localStorage.setItem(K_OPEN, '1'); } catch (e) {} }
+    setTimeout(tickCountdown, 300);
   }
+  openBtn.addEventListener('click', function () { openWardrobe(true); });
 
-  function showSheet(d) {
-    var finale = d === TOTAL;
-    sheetCard.classList.toggle('finale', finale);
-    sheetDay.textContent = finale ? ui.finaleDay : ui.dayLabel.replace('{n}', ar(d));
-    var mark = sheetCard.querySelector('.finale-mark');
-    if (mark) mark.remove();
-    if (finale) {
-      var el = document.createElement('div');
-      el.className = 'finale-mark';
-      el.innerHTML = '<span class="fm-num">' + ar(TOTAL) + '</span><span class="fm-lbl">' + ui.finaleWord + '</span>';
-      sheetCard.insertBefore(el, sheetDay.nextSibling);
-    }
-    sheetSign.textContent = ui.sign;
-    sheet.hidden = false;
-    sheetOpen = true;
-    document.body.style.overflow = 'hidden';
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        sheet.classList.add('open');
-        sparkle(finale ? 20 : 8, finale);
-      });
-    });
-  }
-
+  /* ---------- day screen ---------- */
   function openDay(d) {
+    currentDay = d;
+    currentRec = null;
     var finale = d === TOTAL;
+    dCaps.textContent = fmtDate(dayDate(d));
+    dTitle.textContent = (ui.ordinals && ui.ordinals[d - 1]) || (ui.dayTitle + ' ' + ar(d));
+    dSub.textContent = finale ? ui.finaleSub : ui.daySub;
+    dLabel.textContent = ui.dayLabel;
+    salutationEl.textContent = ui.salutation;
+    letterSign.textContent = ui.sign;
+    letterText.textContent = '';
+    letterText.classList.remove('multi');
     if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
-    sheetImg.removeAttribute('src');
-    sheetPhoto.hidden = true;
-    sheetText.classList.add('loading');
-    sheetText.textContent = ui.loading;
-    showSheet(d);
+    letterImg.removeAttribute('src');
+    letterPhoto.hidden = true;
+    envelope.classList.remove('open');
+    dayScreen.classList.remove('letter-open');
+    openLetterLabel.textContent = ui.openLetter;
+    closeDayLabel.textContent = ui.closeDay;
+    dayScreen.hidden = false;
+    dayOpen = true;
+    requestAnimationFrame(function () { dayScreen.classList.add('in'); });
+    dayScreen.scrollTop = 0;
     markSeen(d);
-    var card = daysEl.querySelector('[data-day="' + d + '"]');
-    if (card) card.classList.remove('new');
 
-    var got = loadTexts().then(function (list) {
+    loadTexts().then(function (list) {
       var rec = list[d - 1] || { t: '' };
       if (!rec.p) return { t: rec.t };
       return fetch(rec.p + '.json', { cache: 'no-store' }).then(function (r) {
         if (!r.ok) throw new Error('net');
         return r.json();
       }).then(function (env) {
-        return decBytes(env, key).then(function (buf) {
-          return { t: rec.t, buf: buf, mime: env.mime };
-        });
+        return decBytes(env, key).then(function (buf) { return { t: rec.t, buf: buf, mime: env.mime }; });
       });
-    });
-    got.then(function (rec) {
-      if (!sheetOpen || sheetDay.textContent !== (finale ? ui.finaleDay : ui.dayLabel.replace('{n}', ar(d)))) return;
-      sheetText.classList.remove('loading');
-      sheetText.textContent = rec.t || '';
-      sheetText.classList.toggle('multi', (rec.t || '').indexOf('\n') !== -1 || (rec.t || '').length > 95);
-      if (rec.buf) {
-        var blob = new Blob([rec.buf], { type: rec.mime || 'image/jpeg' });
-        objUrl = URL.createObjectURL(blob);
-        sheetImg.src = objUrl;
-        sheetPhoto.hidden = false;
-      }
+    }).then(function (rec) {
+      if (currentDay !== d) return;
+      currentRec = rec;
     }).catch(function () {
-      sheetText.classList.remove('loading');
-      sheetText.textContent = ui.retry;
+      if (currentDay !== d) return;
+      currentRec = { t: ui.retry };
     });
   }
 
-  function closeSheet() {
-    if (!sheetOpen) return;
-    sheetOpen = false;
-    sheet.classList.remove('open');
-    document.body.style.overflow = '';
+  function revealLetter() {
+    if (!currentRec || dayOpen === false) return;
+    letterText.textContent = currentRec.t || '';
+    letterText.classList.toggle('multi', (currentRec.t || '').indexOf('\n') !== -1 || (currentRec.t || '').length > 95);
+    if (currentRec.buf) {
+      var blob = new Blob([currentRec.buf], { type: currentRec.mime || 'image/jpeg' });
+      objUrl = URL.createObjectURL(blob);
+      letterImg.src = objUrl;
+      letterPhoto.hidden = false;
+    }
+    envelope.classList.add('open');
+    dayScreen.classList.add('letter-open');
+  }
+  seal.addEventListener('click', revealLetter);
+  openLetterBtn.addEventListener('click', revealLetter);
+
+  function closeDay() {
+    if (!dayOpen) return;
+    dayOpen = false;
+    dayScreen.classList.remove('in');
     setTimeout(function () {
-      sheet.hidden = true;
-      fx.innerHTML = '';
-      sheetCard.classList.remove('finale');
+      dayScreen.hidden = true;
+      dayScreen.classList.remove('letter-open');
+      envelope.classList.remove('open');
       if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
-      sheetImg.removeAttribute('src');
-      sheetPhoto.hidden = true;
-      sheetText.textContent = '';
+      letterImg.removeAttribute('src');
+      letterPhoto.hidden = true;
     }, 420);
   }
-  sheetClose.addEventListener('click', closeSheet);
-  sheetBackdrop.addEventListener('click', closeSheet);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+  dayClose.addEventListener('click', closeDay);
+  closeDayBtn.addEventListener('click', closeDay);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDay(); });
 
   /* ---------- enter ---------- */
+  function applyStrings() {
+    titleEl.textContent = ui.title;
+    plaqueName.textContent = ui.plaqueName;
+    plaqueSub.textContent = ui.plaqueSub;
+    openLabel.textContent = ui.openBtn;
+    document.title = ui.title;
+  }
+
   function enterApp(fresh) {
+    applyStrings();
     lock.classList.add('gone');
-    app.hidden = false;
+    stage.hidden = false;
     render();
-    requestAnimationFrame(function () { app.classList.add('in'); });
+    requestAnimationFrame(function () { stage.classList.add('in'); });
+    var wasOpen = false;
+    try { wasOpen = localStorage.getItem(K_OPEN) === '1'; } catch (e) {}
+    if (wasOpen) { stage.classList.add('open'); }
     if (fresh) tryPlay();
     setTimeout(function () { lock.style.display = 'none'; }, 720);
   }
@@ -371,22 +407,22 @@
       key = null; ui = null;
       lock.style.display = '';
       lock.classList.remove('gone');
-      app.hidden = true;
+      stage.hidden = true;
     });
   }
 
   /* ---------- midnight ---------- */
-  function tick() {
-    if (document.hidden || !ui) return;
+  setInterval(function () {
+    if (!ui) return;
+    tickCountdown();
+    if (document.hidden) return;
     var now = cairoYMD(new Date());
-    if (now !== lastYMD && !app.hidden) {
+    if (now !== lastYMD) {
       var before = unlocked;
       render();
       if (unlocked > before) toast(unlocked === TOTAL ? ui.lastDay : ui.newDay);
     }
-  }
-  setInterval(tick, 30000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+  }, 1000);
 
   boot();
 })();
