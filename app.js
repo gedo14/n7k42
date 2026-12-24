@@ -311,12 +311,14 @@
     salutationEl.textContent = ui.salutation;
     letterSign.textContent = ui.sign;
     letterText.textContent = '';
-    letterText.classList.remove('multi');
+    letterText.classList.remove('multi','pending');
+    salutationEl.style.display = '';
+    letterSign.style.display = '';
     if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
     letterImg.removeAttribute('src');
     letterPhoto.hidden = true;
     envelope.classList.remove('open');
-    dayScreen.classList.remove('letter-open');
+    dayScreen.classList.remove('letter-open','long');
     openLetterLabel.textContent = ui.openLetter;
     closeDayLabel.textContent = ui.closeDay;
     dayScreen.hidden = false;
@@ -345,13 +347,20 @@
 
   function revealLetter() {
     if (!currentRec || dayOpen === false) return;
-    letterText.textContent = currentRec.t || '';
+    var pending = !currentRec.t;
+    letterText.textContent = pending ? ui.pending : currentRec.t;
+    letterText.classList.toggle('pending', pending);
+    dayScreen.classList.toggle('long', !pending);
+    salutationEl.style.display = pending ? 'none' : '';
+    letterSign.style.display = pending ? 'none' : '';
+    if (!pending) {
     letterText.classList.toggle('multi', (currentRec.t || '').indexOf('\n') !== -1 || (currentRec.t || '').length > 95);
     if (currentRec.buf) {
       var blob = new Blob([currentRec.buf], { type: currentRec.mime || 'image/jpeg' });
       objUrl = URL.createObjectURL(blob);
       letterImg.src = objUrl;
       letterPhoto.hidden = false;
+    }
     }
     envelope.classList.add('open');
     dayScreen.classList.add('letter-open');
@@ -365,7 +374,7 @@
     dayScreen.classList.remove('in');
     setTimeout(function () {
       dayScreen.hidden = true;
-      dayScreen.classList.remove('letter-open');
+      dayScreen.classList.remove('letter-open','long');
       envelope.classList.remove('open');
       if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
       letterImg.removeAttribute('src');
