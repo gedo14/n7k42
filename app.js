@@ -483,9 +483,9 @@
     if (!host || !ui || !ui.float || !ui.float.length) return;
     var spots = [
       ['right', 'top:24.5%', 4, 0.66], ['left', 'top:24.5%', 2, 0.66],
-      ['left', 'bottom:126px', 0, 0.82], ['right', 'bottom:104px', 1, 0.72],
-      ['left', 'bottom:78px', 5, 0.9], ['right', 'bottom:56px', 3, 0.7],
-      ['left', 'bottom:32px', 1, 0.78], ['right', 'bottom:12px', 4, 0.66]
+      ['left', 'bottom:106px', 0, 0.82], ['right', 'bottom:82px', 1, 0.72],
+      ['left', 'bottom:58px', 5, 0.88], ['right', 'bottom:34px', 3, 0.7],
+      ['left', 'bottom:10px', 4, 0.78]
     ];
     var out = '';
     for (var i = 0; i < spots.length; i++) {
