@@ -75,6 +75,13 @@ img{max-width:100%}
 .b8{width:18px;height:18px;top:44%;left:52%;animation-delay:-4s}
 .b9{width:30px;height:30px;top:22%;left:34%;animation-delay:-7s}
 @keyframes drift{0%,100%{transform:translate3d(0,0,0);opacity:.55}50%{transform:translate3d(6px,-14px,0);opacity:.9}}
+.float{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.float .fz{position:absolute;max-width:76%;font-family:"Aref Ruqaa",serif;font-size:var(--sz,.78rem);line-height:1.8;
+  color:rgba(255,240,228,var(--o,.4));text-shadow:0 1px 12px rgba(50,8,30,.5);white-space:nowrap;
+  animation:fzdrift var(--d,20s) ease-in-out var(--dl,0s) infinite;will-change:transform}
+@keyframes fzdrift{
+  0%,100%{transform:translate3d(0,0,0) rotate(var(--r,0deg))}
+  50%{transform:translate3d(-10px,-16px,0) rotate(var(--r,0deg))}}
 .snow{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
 .snow i{position:absolute;top:-8vh;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;
   background:radial-gradient(circle at 40% 35%,#fff,rgba(255,255,255,.88));

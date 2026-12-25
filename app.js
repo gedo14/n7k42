@@ -478,12 +478,31 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDay(); });
 
   /* ---------- enter ---------- */
+  function buildFloat() {
+    var host = $('float');
+    if (!host || !ui || !ui.float || !ui.float.length) return;
+    var spots = [
+      ['right', 7, 1.6, 0], ['left', 9, 6.5, 1], ['right', 4, 13, 2], ['left', 6, 20, 3], ['right', 11, 26.5, 4],
+      ['left', 5, 82, 5], ['right', 13, 89, 0], ['left', 9, 95, 3]
+    ];
+    var out = '';
+    for (var i = 0; i < spots.length; i++) {
+      var s = spots[i];
+      out += '<span class="fz" style="top:' + s[2] + '%;' + s[0] + ':' + s[1] + '%;--sz:' +
+        (0.68 + (i % 4) * 0.07).toFixed(2) + 'rem;--d:' + (16 + (i % 5) * 4) + 's;--dl:-' + (i * 2.7).toFixed(1) +
+        's;--r:' + ((i % 5) - 2) + 'deg;--o:' + (0.3 + (i % 3) * 0.08).toFixed(2) + '">' +
+        ui.float[s[3] % ui.float.length] + '</span>';
+    }
+    host.innerHTML = out;
+  }
+
   function applyStrings() {
     titleEl.textContent = ui.title;
     plaqueName.textContent = ui.plaqueName;
     plaqueSub.textContent = ui.plaqueSub;
     openLabel.textContent = ui.openBtn;
     document.title = ui.title;
+    buildFloat();
   }
 
   function enterApp(fresh) {
