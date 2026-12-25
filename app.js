@@ -164,37 +164,37 @@
   soundBtn.classList.toggle('off', !soundOn);
   soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
   song.addEventListener('error', function () { audioBroken = true; soundBtn.hidden = true; });
-  var primed = false;
+  var primed = false, priming = false;
   function primeAudio() {
-    if (primed || audioBroken) return;
-    primed = true;
+    if (primed || priming || audioBroken) return;
+    priming = true;
     var v = song.volume;
+    song.volume = 0;
+    var done = function (ok) {
+      if (ok) { primed = true; try { song.pause(); song.currentTime = 0; } catch (e) {} }
+      song.volume = v;
+      priming = false;
+    };
     try {
-      song.volume = 0;
       var p = song.play();
-      if (p && p.then) {
-        p.then(function () {
-          try { song.pause(); song.currentTime = 0; } catch (e) {}
-          song.volume = v;
-        }).catch(function () { song.volume = v; });
-      } else {
-        try { song.pause(); song.currentTime = 0; } catch (e) {}
-        song.volume = v;
-      }
-    } catch (e) { song.volume = v; }
+      if (p && p.then) p.then(function () { done(true); }).catch(function () { done(false); });
+      else done(true);
+    } catch (e) { done(false); }
+  }
+  function armFirstTap() {
+    if (audioBroken || !soundOn) return;
+    var retry = function () {
+      document.removeEventListener('pointerdown', retry, true);
+      tryPlay();
+    };
+    document.addEventListener('pointerdown', retry, true);
   }
   function tryPlay() {
     if (audioBroken || !soundOn) return;
     try {
       var p = song.play();
-      if (p && p.catch) p.catch(function () {
-        var retry = function () {
-          document.removeEventListener('pointerdown', retry, true);
-          tryPlay();
-        };
-        document.addEventListener('pointerdown', retry, true);
-      });
-    } catch (e) {}
+      if (p && p.catch) p.catch(function () { armFirstTap(); });
+    } catch (e) { armFirstTap(); }
   }
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn;
@@ -441,7 +441,7 @@
     var wasOpen = false;
     try { wasOpen = localStorage.getItem(K_OPEN) === '1'; } catch (e) {}
     if (wasOpen) { stage.classList.add('open'); }
-    if (fresh) tryPlay();
+    if (fresh) tryPlay(); else armFirstTap();
     setTimeout(function () { lock.style.display = 'none'; }, 720);
   }
 
