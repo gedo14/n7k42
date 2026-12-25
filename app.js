@@ -482,19 +482,20 @@
     var host = $('float');
     if (!host || !ui || !ui.float || !ui.float.length) return;
     var spots = [
-      ['right', 'top:24.5%', 4, 0.66], ['left', 'top:24.5%', 2, 0.66],
-      ['left', 'bottom:106px', 0, 0.82], ['right', 'bottom:82px', 1, 0.72],
-      ['left', 'bottom:58px', 5, 0.88], ['right', 'bottom:34px', 3, 0.7],
-      ['left', 'bottom:10px', 4, 0.78]
+      ['right', 'top:24.5%', 4, 0.62, 0], ['left', 'top:24.5%', 2, 0.62, 0],
+      ['left', 'bottom:152px', 0, 0.7, 1], ['right', 'bottom:126px', 1, 0.66, 1],
+      ['left', 'bottom:100px', 5, 0.74, 1], ['right', 'bottom:74px', 3, 0.64, 1],
+      ['left', 'bottom:50px', 1, 0.68, 1]
     ];
     var out = '';
     for (var i = 0; i < spots.length; i++) {
       var s = spots[i];
-      out += '<span class="fz" style="' + s[1] + ';' + s[0] + ':' + (5 + (i % 3) * 3) + '%;--sz:' + s[3] +
+      out += '<span class="fz"' + (s[4] ? ' data-low="1"' : '') + ' style="' + s[1] + ';' + s[0] + ':' + (5 + (i % 3) * 3) + '%;--sz:' + s[3] +
         'rem;--d:' + (16 + (i % 5) * 4) + 's;--dl:-' + (i * 2.7).toFixed(1) +
         's;--r:' + ((i % 5) - 2) + 'deg;--o:' + (0.3 + (i % 3) * 0.08).toFixed(2) + '">' +
         ui.float[s[2] % ui.float.length] + '</span>';
     }
+    if (ui.closing) out += '<span class="closing">' + ui.closing + '</span>';
     host.innerHTML = out;
   }
 

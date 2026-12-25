@@ -87,6 +87,11 @@ img{max-width:100%}
 @keyframes fzdrift{
   0%,100%{transform:translate3d(0,0,0) rotate(var(--r,0deg))}
   50%{transform:translate3d(-10px,-16px,0) rotate(var(--r,0deg))}}
+.float .closing{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+  width:88%;max-width:340px;text-align:center;white-space:normal;
+  font-family:"Aref Ruqaa",serif;font-size:1.06rem;line-height:1.95;
+  color:rgba(255,244,235,.97);text-shadow:0 2px 14px rgba(50,8,30,.6)}
+.stage:not(.open) .float .fz[data-low]{display:none}
 .snow{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
 .snow i{position:absolute;top:-8vh;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;
   background:radial-gradient(circle at 40% 35%,#fff,rgba(255,255,255,.88));
