@@ -2,7 +2,7 @@
   'use strict';
 
   var TOTAL = 30, PIN_LEN = 7;
-  var START_DATE = '2026-12-24';
+  var START_DATE = '2026-12-25';
   var K_SEEN = 's1', K_SOUND = 's2', K_OPEN = 'o1';
   var DB = 'v1', STORE = 'k';
 
