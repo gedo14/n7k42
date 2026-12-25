@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var TOTAL = 30, PIN_LEN = 7;
+  var TOTAL = 30, PIN_LEN = 7, REFUSE_PIN = '0000000';
   var START_DATE = '2026-12-25';
   var K_SEEN = 's1', K_SOUND = 's2', K_OPEN = 'o1';
   var DB = 'v1', STORE = 'k';
@@ -22,7 +22,6 @@
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var audioBroken = false, soundOn = true, key = null, ui = null;
-  var DECOY = { meta: 'x.json', ui: 'ux.json', days: 'dx.json' };
   var mode = 'real', textsPath = 'd.json';
   var unlocked = 1, lastYMD = '', busy = false, objUrl = null, textsP = null;
   var currentDay = 0, currentRec = null, dayOpen = false;
@@ -234,6 +233,7 @@
   }
   function press(k) {
     if (busy) return;
+    hideRefusal();
     if (k === 'del') { buf = buf.slice(0, -1); paintDots(); return; }
     if (buf.length >= PIN_LEN) return;
     buf += k;
@@ -246,21 +246,33 @@
     lock.classList.add('busy');
     var pin = buf;
     derive(pin, 'm.json').then(function (k) {
-      return decJSON('u.json', k).then(function (u) { return { k: k, u: u, m: 'real' }; });
-    }).catch(function () {
-      return derive(pin, DECOY.meta).then(function (k) {
-        return decJSON(DECOY.ui, k).then(function (u) { return { k: k, u: u, m: 'decoy' }; });
-      });
+      return decJSON('u.json', k).then(function (u) { return { k: k, u: u }; });
     }).then(function (res) {
-      key = res.k; ui = res.u; mode = res.m;
-      textsPath = mode === 'decoy' ? DECOY.days : 'd.json';
+      key = res.k; ui = res.u; mode = 'real';
+      textsPath = 'd.json';
       textsP = null;
-      remember(key, mode);
+      remember(key, 'real');
       buf = ''; paintDots(); busy = false;
       lock.classList.remove('busy');
+      hideRefusal();
       enterApp(true);
-    }).catch(function () { wrong(); });
+    }).catch(function () {
+      busy = false;
+      lock.classList.remove('busy');
+      if (pin === REFUSE_PIN) { buf = ''; paintDots(); showRefusal(); }
+      else wrong();
+    });
   }
+
+  function showRefusal() {
+    var el = $('refuseLine');
+    if (el) el.classList.add('show');
+  }
+  function hideRefusal() {
+    var el = $('refuseLine');
+    if (el) el.classList.remove('show');
+  }
+
   keypad.addEventListener('click', function (e) {
     var b = e.target.closest('.key');
     if (!b) return;
@@ -418,7 +430,7 @@
 
     loadTexts().then(function (list) {
       var rec = list[d - 1] || { t: '' };
-      if (mode === 'decoy' || !rec.p) return { t: rec.t, blocked: mode === 'decoy' && !!rec.x };
+      if (!rec.p) return { t: rec.t, blocked: false };
       return fetch(rec.p + '.json', { cache: 'no-store' }).then(function (r) {
         if (!r.ok) throw new Error('net');
         return r.json();

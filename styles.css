@@ -50,6 +50,12 @@ img{max-width:100%}
 .lock.busy .dots{opacity:.4}
 .lock.shake .lock-inner{animation:shake .42s var(--ease)}
 @keyframes shake{0%,100%{transform:translateX(0)}18%{transform:translateX(-7px)}38%{transform:translateX(6px)}58%{transform:translateX(-4px)}78%{transform:translateX(3px)}}
+.refuse{
+  min-height:1.7em;margin:0 0 10px;opacity:0;transition:opacity .3s var(--ease);
+  font-family:"Aref Ruqaa",serif;font-size:.98rem;line-height:1.7;
+  color:#ffd2c8;text-shadow:0 1px 10px rgba(60,5,25,.6);
+}
+.refuse.show{opacity:1}
 .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .key{
   height:56px;border-radius:16px;font-size:1.25rem;
