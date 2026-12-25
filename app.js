@@ -299,7 +299,7 @@
     '<path d="M36 52c7-6 17-7 24-2" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="3" stroke-linecap="round"/>' +
     '<circle cx="44" cy="66" r="4" fill="rgba(255,255,255,.2)"/>' +
     '</svg>';
-  var SHAPE = { 1: 'wide', 4: 'tall santa', 7: 'wide washer', 10: 'tall', 15: 'wide', 19: 'tin', 20: 'tall', 21: 'wide' };
+  var SHAPE = { 1: 'wide', 4: 'tall santa', 7: 'wide washer', 15: 'wide', 19: 'tin', 21: 'wide' };
 
   function computeUnlocked() {
     var now = cairoYMD(new Date());
@@ -482,16 +482,18 @@
     var host = $('float');
     if (!host || !ui || !ui.float || !ui.float.length) return;
     var spots = [
-      ['right', 7, 4.5, 0], ['left', 9, 9, 1], ['right', 4, 14, 2], ['left', 6, 19, 3], ['right', 11, 24, 4],
-      ['left', 6, 89.5, 5], ['right', 12, 93.5, 0], ['left', 9, 97, 3]
+      ['right', 'top:24.5%', 4, 0.66], ['left', 'top:24.5%', 2, 0.66],
+      ['left', 'bottom:126px', 0, 0.82], ['right', 'bottom:104px', 1, 0.72],
+      ['left', 'bottom:78px', 5, 0.9], ['right', 'bottom:56px', 3, 0.7],
+      ['left', 'bottom:32px', 1, 0.78], ['right', 'bottom:12px', 4, 0.66]
     ];
     var out = '';
     for (var i = 0; i < spots.length; i++) {
       var s = spots[i];
-      out += '<span class="fz" style="top:' + s[2] + '%;' + s[0] + ':' + s[1] + '%;--sz:' +
-        (0.68 + (i % 4) * 0.07).toFixed(2) + 'rem;--d:' + (16 + (i % 5) * 4) + 's;--dl:-' + (i * 2.7).toFixed(1) +
-        's;--r:' + ((i % 5) - 2) + 'deg;--o:' + (0.26 + (i % 3) * 0.07).toFixed(2) + '">' +
-        ui.float[s[3] % ui.float.length] + '</span>';
+      out += '<span class="fz" style="' + s[1] + ';' + s[0] + ':' + (5 + (i % 3) * 3) + '%;--sz:' + s[3] +
+        'rem;--d:' + (16 + (i % 5) * 4) + 's;--dl:-' + (i * 2.7).toFixed(1) +
+        's;--r:' + ((i % 5) - 2) + 'deg;--o:' + (0.3 + (i % 3) * 0.08).toFixed(2) + '">' +
+        ui.float[s[2] % ui.float.length] + '</span>';
     }
     host.innerHTML = out;
   }
