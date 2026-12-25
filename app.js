@@ -482,7 +482,6 @@
     var host = $('float');
     if (!host || !ui || !ui.float || !ui.float.length) return;
     var spots = [
-      ['right', 'top:24.5%', 4, 0.62, 0], ['left', 'top:24.5%', 2, 0.62, 0],
       ['left', 'bottom:152px', 0, 0.7, 1], ['right', 'bottom:126px', 1, 0.66, 1],
       ['left', 'bottom:100px', 5, 0.74, 1], ['right', 'bottom:74px', 3, 0.64, 1],
       ['left', 'bottom:50px', 1, 0.68, 1]
@@ -505,6 +504,8 @@
     plaqueSub.textContent = ui.plaqueSub;
     openLabel.textContent = ui.openBtn;
     document.title = ui.title;
+    var ab = $('aboveLine');
+    if (ab && ui.above) ab.textContent = ui.above;
     buildFloat();
   }
 
