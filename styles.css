@@ -432,6 +432,7 @@ img{max-width:100%}
 .sound.off .wave{opacity:0}
 .sound.off .slash{opacity:1}
 .sound[hidden]{display:none}
+.lockbtn{left:56px}
 
 /* ---------- day screen ---------- */
 .day{

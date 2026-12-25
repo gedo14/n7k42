@@ -18,7 +18,7 @@
   var letterText = $('letterText'), letterSign = $('letterSign'), photoBlock = $('photoBlock');
   var openLetterBtn = $('openLetter'), openLetterLabel = $('openLetterLabel');
   var closeDayBtn = $('closeDay'), closeDayLabel = $('closeDayLabel'), dayClose = $('dayClose');
-  var toastEl = $('toast'), song = $('song'), soundBtn = $('soundBtn');
+  var toastEl = $('toast'), song = $('song'), soundBtn = $('soundBtn'), lockBtn = $('lockBtn');
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var audioBroken = false, soundOn = true, key = null, ui = null;
@@ -498,23 +498,25 @@
     setTimeout(function () { lock.style.display = 'none'; }, 720);
   }
 
+  function forget() {
+    return db().then(function (d) {
+      return new Promise(function (res) {
+        try {
+          var t = d.transaction(STORE, 'readwrite');
+          t.objectStore(STORE).delete('key');
+          t.oncomplete = function () { res(true); };
+          t.onerror = function () { res(false); };
+        } catch (e) { res(false); }
+      });
+    }).catch(function () { return false; });
+  }
+
   function boot() {
     paintDots();
-    recall().then(function (rec) {
-      if (!rec) return;
-      var uiPath = rec.m === 'decoy' ? DECOY.ui : 'u.json';
-      return decJSON(uiPath, rec.k).then(function (u) {
-        key = rec.k; ui = u; mode = rec.m;
-        textsPath = rec.m === 'decoy' ? DECOY.days : 'd.json';
-        textsP = null;
-        enterApp(false);
-      });
-    }).catch(function () {
-      key = null; ui = null;
-      lock.style.display = '';
-      lock.classList.remove('gone');
-      stage.hidden = true;
-    });
+    lock.style.display = '';
+    lock.classList.remove('gone');
+    stage.hidden = true;
+    forget();
   }
 
   /* ---------- midnight ---------- */
@@ -541,6 +543,12 @@
     host.innerHTML = out;
   }
   makeSnow();
+
+  if (lockBtn) {
+    lockBtn.addEventListener('click', function () {
+      forget().then(function () { location.reload(); });
+    });
+  }
 
   boot();
 })();
