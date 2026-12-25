@@ -298,7 +298,7 @@
     '<path d="M36 52c7-6 17-7 24-2" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="3" stroke-linecap="round"/>' +
     '<circle cx="44" cy="66" r="4" fill="rgba(255,255,255,.2)"/>' +
     '</svg>';
-  var SHAPE = { 1: 'wide', 4: 'tall santa', 7: 'wide washer', 10: 'tall', 15: 'wide', 20: 'tall', 21: 'wide' };
+  var SHAPE = { 1: 'wide', 4: 'tall santa', 7: 'wide washer', 10: 'tall', 15: 'wide', 19: 'tin', 20: 'tall', 21: 'wide' };
 
   function computeUnlocked() {
     var now = cairoYMD(new Date());
@@ -325,14 +325,24 @@
       var extra = d === TOTAL ? '<span class="lbl">' + ui.finaleLabel + '</span>' : '';
       html += '<button class="' + cls + '" type="button" data-day="' + d + '" aria-label="' + ar(d) + '">' +
         (d === unlocked ? '<span class="paper" aria-hidden="true"></span>' : '') +
+        '<span class="lid" aria-hidden="true"></span>' +
         (d === 4 ? SANTA_ART : (d === 7 ? WASHER_ART : '')) +
         '<span class="rb v" aria-hidden="true"></span><span class="rb h" aria-hidden="true"></span>' +
         '<span class="bow" aria-hidden="true"></span>' +
         '<span class="tag"><span class="n">' + ar(d) + '</span></span>' + extra + '</button>';
     }
     grid.innerHTML = html;
+    sizeCells();
     tickCountdown();
   }
+
+  function sizeCells() {
+    var w = grid.clientWidth;
+    if (!w) return;
+    grid.style.gridAutoRows = Math.max(26, (w - 20) / 5).toFixed(2) + 'px';
+  }
+  if (window.ResizeObserver) { new ResizeObserver(sizeCells).observe(grid); }
+  else { window.addEventListener('resize', sizeCells); }
 
   var cdTimer = null;
   function tickCountdown() {
