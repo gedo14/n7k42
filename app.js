@@ -274,12 +274,31 @@
   });
 
   /* ---------- grid ---------- */
-  var DOODLE_HEART = '<svg class="doodle" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 20s-6.6-4.1-8.2-7.8A4.6 4.6 0 0 1 12 7.4a4.6 4.6 0 0 1 8.2 4.8C18.6 15.9 12 20 12 20z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
-  var DOODLE_BOW = '<svg class="doodle" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 12c-2-3.4-6.4-3.4-6.4 0S10 15.4 12 12c2 3.4 6.4 3.4 6.4 0S14 8.6 12 12z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>';
-  var DOODLE_STAR = '<svg class="doodle" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M12 4l1.7 4.6 4.8.2-3.8 2.9 1.4 4.6L12 13.6l-4.1 2.7 1.4-4.6-3.8-2.9 4.8-.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
-  var DOODLE_ROSE = '<svg class="doodle" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M12 5a7 7 0 0 1 0 14 5 5 0 0 1 0-10" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
-  var DOODLES = [DOODLE_HEART, DOODLE_ROSE, DOODLE_BOW, DOODLE_STAR];
-  var CORNER = '<span class="corner">&#10022;</span>';
+  var SANTA_ART = '<svg class="art" viewBox="0 0 100 100" aria-hidden="true">' +
+    '<path d="M21 47c0-14.5 13-26 29-26s29 11.5 29 26" fill="#c8333f"/>' +
+    '<path d="M50 21c8 0 13-5 13.5-12 4.5 8 .5 16-7 19" fill="#c8333f"/>' +
+    '<circle cx="65" cy="8.5" r="5.6" fill="#fffdf6"/>' +
+    '<rect x="16" y="42" width="68" height="11.5" rx="5.8" fill="#fffdf6"/>' +
+    '<circle cx="50" cy="62" r="20" fill="#f7dfc6"/>' +
+    '<circle cx="43" cy="58" r="2.5" fill="#3b2a2a"/>' +
+    '<circle cx="57" cy="58" r="2.5" fill="#3b2a2a"/>' +
+    '<circle cx="50" cy="65" r="3.2" fill="#e08a8a"/>' +
+    '<path d="M31 67c0 15.5 8.6 26 19 26s19-10.5 19-26c-4.6 7.6-11 11-19 11s-14.4-3.4-19-11z" fill="#fffdf6"/>' +
+    '<path d="M45 79.5c3.4 2.6 6.6 2.6 10 0" fill="none" stroke="#cf9a9a" stroke-width="1.5" stroke-linecap="round"/>' +
+    '</svg>';
+  var WASHER_ART = '<svg class="art" viewBox="0 0 100 100" aria-hidden="true">' +
+    '<rect x="13" y="10" width="74" height="82" rx="8" fill="#f5f8fb" stroke="rgba(70,85,105,.22)"/>' +
+    '<rect x="13" y="10" width="74" height="17" rx="8" fill="#dbe3ec"/>' +
+    '<rect x="13" y="20" width="74" height="7" fill="#dbe3ec"/>' +
+    '<circle cx="24" cy="19" r="3.2" fill="#9aabc0"/>' +
+    '<circle cx="34" cy="19" r="2" fill="#b6c3d2"/>' +
+    '<rect x="62" y="16" width="18" height="6" rx="3" fill="#b6c3d2"/>' +
+    '<circle cx="50" cy="60" r="25" fill="#cfdae6"/>' +
+    '<circle cx="50" cy="60" r="19.5" fill="#3d4c60"/>' +
+    '<path d="M36 52c7-6 17-7 24-2" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="3" stroke-linecap="round"/>' +
+    '<circle cx="44" cy="66" r="4" fill="rgba(255,255,255,.2)"/>' +
+    '</svg>';
+  var SHAPE = { 1: 'wide', 4: 'tall santa', 7: 'wide washer', 10: 'tall', 15: 'wide', 20: 'tall', 21: 'wide' };
 
   function computeUnlocked() {
     var now = cairoYMD(new Date());
@@ -302,13 +321,14 @@
       if (d === unlocked) cls += ' today';
       if (d === 29) cls += ' d29';
       if (d === TOTAL) cls += ' d30';
+      if (SHAPE[d]) cls += ' ' + SHAPE[d];
       var extra = d === TOTAL ? '<span class="lbl">' + ui.finaleLabel + '</span>' : '';
       html += '<button class="' + cls + '" type="button" data-day="' + d + '" aria-label="' + ar(d) + '">' +
         (d === unlocked ? '<span class="paper" aria-hidden="true"></span>' : '') +
-        (d === TOTAL ? '' : CORNER) +
-        '<span class="n">' + ar(d) + '</span>' +
-        '<span class="pull" aria-hidden="true"></span>' +
-        DOODLES[(d - 1) % 4] + extra + '</button>';
+        (d === 4 ? SANTA_ART : (d === 7 ? WASHER_ART : '')) +
+        '<span class="rb v" aria-hidden="true"></span><span class="rb h" aria-hidden="true"></span>' +
+        '<span class="bow" aria-hidden="true"></span>' +
+        '<span class="tag"><span class="n">' + ar(d) + '</span></span>' + extra + '</button>';
     }
     grid.innerHTML = html;
     tickCountdown();
@@ -499,6 +519,18 @@
       if (unlocked > before) toast(unlocked === TOTAL ? ui.lastDay : ui.newDay);
     }
   }, 1000);
+
+  function makeSnow() {
+    var host = $('snow'); if (!host) return;
+    var out = '';
+    for (var i = 0; i < 14; i++) {
+      out += '<i style="--x:' + (Math.random() * 100).toFixed(1) + '%;--s:' + (2 + Math.random() * 3).toFixed(1) +
+        'px;--d:' + (9 + Math.random() * 10).toFixed(1) + 's;--dl:-' + (Math.random() * 19).toFixed(1) +
+        's;--dx:' + ((Math.random() * 2 - 1) * 14).toFixed(0) + 'px;--o:' + (0.35 + Math.random() * 0.5).toFixed(2) + '"></i>';
+    }
+    host.innerHTML = out;
+  }
+  makeSnow();
 
   boot();
 })();
