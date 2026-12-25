@@ -203,6 +203,7 @@
   }
   function tryPlay() {
     if (audioBroken || !soundOn) return;
+    try { song.currentTime = 0; } catch (e) {}
     try {
       var p = song.play();
       if (p && p.catch) p.catch(function () { armFirstTap(); });
