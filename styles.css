@@ -92,6 +92,7 @@ img{max-width:100%}
   font-family:"Aref Ruqaa",serif;font-size:1.06rem;line-height:1.95;
   color:rgba(255,244,235,.97);text-shadow:0 2px 14px rgba(50,8,30,.6)}
 .stage:not(.open) .float .fz[data-low]{display:none}
+.stage:not(.open) .float .closing{display:none}
 .snow{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
 .snow i{position:absolute;top:-8vh;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;
   background:radial-gradient(circle at 40% 35%,#fff,rgba(255,255,255,.88));
