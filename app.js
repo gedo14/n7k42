@@ -164,9 +164,37 @@
   soundBtn.classList.toggle('off', !soundOn);
   soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
   song.addEventListener('error', function () { audioBroken = true; soundBtn.hidden = true; });
+  var primed = false;
+  function primeAudio() {
+    if (primed || audioBroken) return;
+    primed = true;
+    var v = song.volume;
+    try {
+      song.volume = 0;
+      var p = song.play();
+      if (p && p.then) {
+        p.then(function () {
+          try { song.pause(); song.currentTime = 0; } catch (e) {}
+          song.volume = v;
+        }).catch(function () { song.volume = v; });
+      } else {
+        try { song.pause(); song.currentTime = 0; } catch (e) {}
+        song.volume = v;
+      }
+    } catch (e) { song.volume = v; }
+  }
   function tryPlay() {
     if (audioBroken || !soundOn) return;
-    try { var p = song.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    try {
+      var p = song.play();
+      if (p && p.catch) p.catch(function () {
+        var retry = function () {
+          document.removeEventListener('pointerdown', retry, true);
+          tryPlay();
+        };
+        document.addEventListener('pointerdown', retry, true);
+      });
+    } catch (e) {}
   }
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn;
@@ -216,6 +244,7 @@
   keypad.addEventListener('click', function (e) {
     var b = e.target.closest('.key');
     if (!b) return;
+    primeAudio();
     press(b.getAttribute('data-k'));
   });
   document.addEventListener('keydown', function (e) {
@@ -306,7 +335,7 @@
     if (remember) { try { localStorage.setItem(K_OPEN, '1'); } catch (e) {} }
     setTimeout(tickCountdown, 300);
   }
-  openBtn.addEventListener('click', function () { openWardrobe(true); });
+  openBtn.addEventListener('click', function () { primeAudio(); openWardrobe(true); });
 
   /* ---------- day screen ---------- */
   function openDay(d) {
