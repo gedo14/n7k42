@@ -15,13 +15,15 @@
   var dayScreen = $('dayScreen'), dCaps = $('dCaps'), dTitle = $('dTitle'), dSub = $('dSub'), dLabel = $('dLabel');
   var envelope = $('envelope'), seal = $('seal'), letter = $('letter');
   var salutationEl = $('salutation'), letterPhoto = $('letterPhoto'), letterImg = $('letterImg');
-  var letterText = $('letterText'), letterSign = $('letterSign');
+  var letterText = $('letterText'), letterSign = $('letterSign'), photoBlock = $('photoBlock');
   var openLetterBtn = $('openLetter'), openLetterLabel = $('openLetterLabel');
   var closeDayBtn = $('closeDay'), closeDayLabel = $('closeDayLabel'), dayClose = $('dayClose');
   var toastEl = $('toast'), song = $('song'), soundBtn = $('soundBtn');
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var audioBroken = false, soundOn = true, key = null, ui = null;
+  var DECOY = { meta: 'x.json', ui: 'ux.json', days: 'dx.json' };
+  var mode = 'real', textsPath = 'd.json';
   var unlocked = 1, lastYMD = '', busy = false, objUrl = null, textsP = null;
   var currentDay = 0, currentRec = null, dayOpen = false;
 
@@ -95,21 +97,26 @@
   }
 
   /* ---------- crypto ---------- */
-  var metaP = null;
-  function meta() {
-    if (!metaP) metaP = fetch('m.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
-      .catch(function (e) { metaP = null; throw e; });
-    return metaP;
+  var metaCache = {};
+  function meta(path) {
+    if (!metaCache[path]) {
+      metaCache[path] = fetch(path, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('net');
+        return r.json();
+      }).catch(function (e) { metaCache[path] = null; throw e; });
+    }
+    return metaCache[path];
   }
-  function derive(pin) {
-    return meta().then(function (m) {
-      var salt = b64d(m.salt);
-      return crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey'])
-        .then(function (base) {
-          return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: m.iter, hash: 'SHA-256' },
-            base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-        });
-    });
+  function deriveFrom(pin, m) {
+    var salt = b64d(m.salt);
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey'])
+      .then(function (base) {
+        return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: m.iter, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      });
+  }
+  function derive(pin, path) {
+    return meta(path).then(function (m) { return deriveFrom(pin, m); });
   }
   function decJSON(path, k) {
     return fetch(path, { cache: 'no-store' }).then(function (r) {
@@ -125,7 +132,7 @@
     return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(rec.iv) }, k, b64d(rec.ct));
   }
   function loadTexts() {
-    if (!textsP) textsP = decJSON('d.json', key).catch(function (e) { textsP = null; throw e; });
+    if (!textsP) textsP = decJSON(textsPath, key).catch(function (e) { textsP = null; throw e; });
     return textsP;
   }
 
@@ -138,11 +145,11 @@
       r.onerror = function () { rej(r.error); };
     });
   }
-  function remember(k) {
+  function remember(k, m) {
     return db().then(function (d) {
       return new Promise(function (res, rej) {
         var t = d.transaction(STORE, 'readwrite');
-        t.objectStore(STORE).put(k, 'key');
+        t.objectStore(STORE).put({ k: k, m: m }, 'key');
         t.oncomplete = function () { res(true); };
         t.onerror = function () { rej(t.error); };
       });
@@ -153,7 +160,12 @@
       return new Promise(function (res, rej) {
         var t = d.transaction(STORE, 'readonly');
         var q = t.objectStore(STORE).get('key');
-        q.onsuccess = function () { res(q.result || null); };
+        q.onsuccess = function () {
+          var v = q.result || null;
+          if (v && v.algorithm) return res({ k: v, m: 'real' });
+          if (v && v.k) return res(v);
+          res(null);
+        };
         q.onerror = function () { rej(q.error); };
       });
     }).catch(function () { return null; });
@@ -231,11 +243,18 @@
     if (busy) return;
     busy = true;
     lock.classList.add('busy');
-    derive(buf).then(function (k) {
-      return decJSON('u.json', k).then(function (u) { return { k: k, u: u }; });
+    var pin = buf;
+    derive(pin, 'm.json').then(function (k) {
+      return decJSON('u.json', k).then(function (u) { return { k: k, u: u, m: 'real' }; });
+    }).catch(function () {
+      return derive(pin, DECOY.meta).then(function (k) {
+        return decJSON(DECOY.ui, k).then(function (u) { return { k: k, u: u, m: 'decoy' }; });
+      });
     }).then(function (res) {
-      key = res.k; ui = res.u;
-      remember(key);
+      key = res.k; ui = res.u; mode = res.m;
+      textsPath = mode === 'decoy' ? DECOY.days : 'd.json';
+      textsP = null;
+      remember(key, mode);
       buf = ''; paintDots(); busy = false;
       lock.classList.remove('busy');
       enterApp(true);
@@ -355,6 +374,7 @@
     if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
     letterImg.removeAttribute('src');
     letterPhoto.hidden = true;
+    photoBlock.hidden = true;
     envelope.classList.remove('open');
     dayScreen.classList.remove('letter-open','long');
     openLetterLabel.textContent = ui.openLetter;
@@ -367,7 +387,7 @@
 
     loadTexts().then(function (list) {
       var rec = list[d - 1] || { t: '' };
-      if (!rec.p) return { t: rec.t };
+      if (mode === 'decoy' || !rec.p) return { t: rec.t, blocked: mode === 'decoy' && !!rec.x };
       return fetch(rec.p + '.json', { cache: 'no-store' }).then(function (r) {
         if (!r.ok) throw new Error('net');
         return r.json();
@@ -389,6 +409,8 @@
     letterText.textContent = pending ? ui.pending : currentRec.t;
     letterText.classList.toggle('pending', pending);
     dayScreen.classList.toggle('long', !pending);
+    photoBlock.hidden = !(currentRec.blocked && ui.photoBlocked);
+    if (!photoBlock.hidden) photoBlock.textContent = ui.photoBlocked;
     salutationEl.style.display = pending ? 'none' : '';
     letterSign.style.display = pending ? 'none' : '';
     if (!pending) {
@@ -417,6 +439,7 @@
       if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
       letterImg.removeAttribute('src');
       letterPhoto.hidden = true;
+      photoBlock.hidden = true;
     }, 420);
   }
   dayClose.addEventListener('click', closeDay);
@@ -447,9 +470,15 @@
 
   function boot() {
     paintDots();
-    recall().then(function (k) {
-      if (!k) return;
-      return decJSON('u.json', k).then(function (u) { key = k; ui = u; enterApp(false); });
+    recall().then(function (rec) {
+      if (!rec) return;
+      var uiPath = rec.m === 'decoy' ? DECOY.ui : 'u.json';
+      return decJSON(uiPath, rec.k).then(function (u) {
+        key = rec.k; ui = u; mode = rec.m;
+        textsPath = rec.m === 'decoy' ? DECOY.days : 'd.json';
+        textsP = null;
+        enterApp(false);
+      });
     }).catch(function () {
       key = null; ui = null;
       lock.style.display = '';

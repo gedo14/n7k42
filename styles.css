@@ -479,6 +479,9 @@ img{max-width:100%}
   aspect-ratio:4/5;max-height:30vh;background:#efe4dc}
 .letter-photo[hidden]{display:none}
 .letter-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 32%}
+.photo-block{margin:0 0 14px;padding:16px 12px;border-radius:6px;border:1px dashed rgba(150,60,90,.45);
+  background:rgba(255,242,236,.62);color:#8a3b57;font-size:.92rem;line-height:1.85;text-align:center}
+.photo-block[hidden]{display:none}
 .letter-text{margin:0;font-size:.95rem;line-height:1.95;white-space:pre-line}
 .letter-text.multi{text-align:right}
 .letter-sign{font-family:"Aref Ruqaa",serif;font-size:.9rem;color:#8a3b57;margin:14px 0 0;text-align:left}
