@@ -71,11 +71,11 @@
     return nextLocal - off2;
   }
   function fmtDate(d) {
-    try { return new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' }).format(d); }
+    try { return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' }).format(d); }
     catch (e) { return ''; }
   }
   function fmtTime(d) {
-    try { return new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit', hour12: true }).format(d); }
+    try { return new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit', hour12: true }).format(d); }
     catch (e) { return ''; }
   }
   function dayDate(d) {
@@ -312,9 +312,9 @@
   function render() {
     var now = computeUnlocked();
     lastYMD = now;
-    metaLine.textContent = ui.meta.replace('{date}', fmtDate(new Date())).replace('{n}', ar(unlocked));
+    metaLine.textContent = ui.meta.replace('{date}', fmtDate(new Date())).replace('{n}', String(unlocked));
     inviteEl.textContent = ui.invite;
-    leftLine.textContent = unlocked >= TOTAL ? ui.lastLine : ui.left.replace('{n}', ar(TOTAL - unlocked));
+    leftLine.textContent = unlocked >= TOTAL ? ui.lastLine : ui.left.replace('{n}', String(TOTAL - unlocked));
     var seen = seenList(), html = '';
     for (var d = 1; d <= TOTAL; d++) {
       var cls = 'dr t' + (((d - 1) % 11) + 1);
@@ -355,8 +355,8 @@
     if (left <= 1000) t = ui.cdNow;
     else {
       var h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
-      if (h > 0) t = ar(h) + ' ' + ui.h + (m > 0 ? ' ' + ui.and + ' ' + ar(m) + ' ' + ui.m : '');
-      else t = ar(Math.max(1, m)) + ' ' + ui.m;
+      if (h > 0) t = h + ui.h + (m > 0 ? ' ' + m + ui.m : '');
+      else t = Math.max(1, m) + ui.m;
     }
     countLine.textContent = ui.cd.replace('{t}', t).replace('{date}', fmtDate(new Date(target))).replace('{time}', fmtTime(new Date(target)));
   }
