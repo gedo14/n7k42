@@ -87,7 +87,7 @@ img{max-width:100%}
 @keyframes fzdrift{
   0%,100%{transform:translate3d(0,0,0) rotate(var(--r,0deg))}
   50%{transform:translate3d(-10px,-16px,0) rotate(var(--r,0deg))}}
-.float .closing{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);
+.float .closing{position:absolute;bottom:78px;left:50%;transform:translateX(-50%);
   width:88%;max-width:340px;text-align:center;white-space:normal;
   font-family:"Aref Ruqaa",serif;font-size:1.06rem;line-height:1.95;
   color:rgba(255,244,235,.97);text-shadow:0 2px 14px rgba(50,8,30,.6)}
@@ -108,11 +108,11 @@ img{max-width:100%}
 
 /* ---------- head ---------- */
 .above-line{
-  position:relative;z-index:2;margin:10px auto 4px;max-width:92%;text-align:center;
-  font-family:"Aref Ruqaa",serif;font-size:.95rem;line-height:1.95;
-  color:rgba(255,240,228,.92);text-shadow:0 1px 12px rgba(50,8,30,.5);
+  position:relative;z-index:2;margin:22px auto 16px;max-width:92%;text-align:center;
+  font-family:"Aref Ruqaa",serif;font-size:1rem;line-height:2;
+  color:rgba(255,242,232,.95);text-shadow:0 1px 12px rgba(50,8,30,.55);
 }
-.stage.open .above-line{margin:8px auto 2px}
+.stage.open .above-line{margin:26px auto 18px}
 .head{position:relative;z-index:2;width:100%;max-width:420px;text-align:center;margin:0 0 6px}
 .title{
   font-family:"Aref Ruqaa","Amiri",serif;font-weight:400;
@@ -134,7 +134,7 @@ img{max-width:100%}
   margin:10px 0 4px;display:flex;align-items:center;justify-content:center;gap:8px;
 }
 .invite .orn{color:var(--gold);font-size:.7rem;opacity:.9}
-#countLine{color:rgba(255,255,255,.95);font-size:11.5px;font-weight:500}
+#countLine{color:rgba(255,255,255,.92);font-size:12.4px;font-weight:500;letter-spacing:.02em}
 .dim{font-size:10px;color:rgba(255,255,255,.42);margin:6px 0 0;font-weight:400}
 .stage.open .title{font-size:1.3rem;line-height:1.5;margin-top:0;margin-bottom:9px}
 .stage.open .caps{margin-top:5px}
@@ -368,7 +368,7 @@ img{max-width:100%}
   box-shadow:0 2px 0 rgba(0,0,0,.14)}
 .dr.tin .rb{display:none}
 .dr.tin .bow{top:22%}
-.rb{position:absolute;pointer-events:none;z-index:2;background-color:var(--rb,#efd9b4);box-shadow:0 1px 2px rgba(40,10,30,.25)}
+.rb{position:absolute;pointer-events:none;z-index:2;background-color:var(--rb,#efd9b4);box-shadow:0 1px 3px rgba(35,8,26,.4),0 0 0 .5px rgba(0,0,0,.16)}
 .rb.v{left:50%;top:0;bottom:0;width:9px;transform:translateX(-50%);
   background-image:linear-gradient(90deg,rgba(0,0,0,.26),rgba(255,255,255,.34) 44%,rgba(0,0,0,.24))}
 .rb.h{top:50%;left:0;right:0;height:9px;transform:translateY(-50%);
@@ -379,10 +379,10 @@ img{max-width:100%}
 .bow::before{left:0;border-radius:62% 38% 52% 48%/74% 62% 38% 26%;transform:rotate(-13deg)}
 .bow::after{right:0;border-radius:38% 62% 48% 52%/62% 74% 26% 38%;transform:rotate(13deg)}
 .dr .tag{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);z-index:4;
-  display:flex;align-items:center;justify-content:center;min-width:26px;height:20px;padding:0 6px;border-radius:999px;
-  background:linear-gradient(#fffdf9,#f2e6d4);
-  box-shadow:0 1px 2px rgba(40,10,30,.42),inset 0 0 0 1px rgba(255,255,255,.95),inset 0 -1px 0 rgba(150,120,90,.22)}
-.dr .n{font-family:"Amiri",serif;font-weight:700;font-size:.98rem;line-height:1;color:#5b2b45}
+  display:flex;align-items:center;justify-content:center;min-width:30px;height:24px;padding:0 7px;border-radius:999px;
+  background:linear-gradient(#ffffff,#f7ecdb);
+  box-shadow:0 2px 3px rgba(35,8,26,.55),0 0 0 1px rgba(90,45,65,.35),inset 0 -1px 0 rgba(140,110,80,.3)}
+.dr .n{font-family:"Amiri",serif;font-weight:700;font-size:1.06rem;line-height:1;color:#4a1c30}
 .dr .art{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:70%;height:70%;pointer-events:none;z-index:2;
   filter:drop-shadow(0 1px 1px rgba(40,10,30,.16))}
 .dr.wide .art{width:56%;height:84%}
@@ -554,5 +554,5 @@ img{max-width:100%}
   .dr.today{box-shadow:0 0 0 2px #f6e3bd,0 0 20px rgba(233,207,164,.7)}
 }
 
-.stage.open{justify-content:flex-start;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.stage.open{justify-content:flex-start;padding-bottom:calc(200px + env(safe-area-inset-bottom))}
 .letter-text.pending{font-family:"Aref Ruqaa",serif;font-size:1.08rem;line-height:2.1;text-align:center;color:#8a3b57;padding:34px 8px}
