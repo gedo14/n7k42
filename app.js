@@ -73,6 +73,10 @@
     try { return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' }).format(d); }
     catch (e) { return ''; }
   }
+  function fmtDateAr(d) {
+    try { return new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' }).format(d); }
+    catch (e) { return ''; }
+  }
   function fmtTime(d) {
     try { return new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit', hour12: true }).format(d); }
     catch (e) { return ''; }
@@ -378,7 +382,7 @@
     if (!b) return;
     var d = parseInt(b.getAttribute('data-day'), 10);
     if (d > unlocked) {
-      toast(ui.locked.replace('{date}', fmtDate(dayDate(d))));
+      toast(ui.locked.replace('{date}', fmtDateAr(dayDate(d))));
       return;
     }
     b.classList.add('pulling');
@@ -404,7 +408,7 @@
     currentDay = d;
     currentRec = null;
     var finale = d === TOTAL;
-    dCaps.textContent = fmtDate(dayDate(d));
+    dCaps.textContent = fmtDateAr(dayDate(d));
     dTitle.textContent = (ui.ordinals && ui.ordinals[d - 1]) || (ui.dayTitle + ' ' + ar(d));
     dSub.textContent = finale ? ui.finaleSub : ui.daySub;
     dLabel.textContent = ui.dayLabel;
