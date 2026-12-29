@@ -28,7 +28,7 @@
   var mode = 'real', textsPath = 'd.json';
   var unlocked = 1, lastYMD = '', busy = false, objUrl = null, textsP = null;
   var currentDay = 0, currentRec = null, dayOpen = false;
-  var master = false, galleryUrls = [], gallerySeq = 0;
+  var master = false, galleryUrls = [], gallerySeq = 0, wantReveal = false;
 
   try { soundOn = localStorage.getItem(K_SOUND) !== 'off'; } catch (e) {}
 
@@ -466,6 +466,7 @@
   function openDay(d) {
     currentDay = d;
     currentRec = null;
+    wantReveal = false;
     var finale = d === TOTAL;
     dCaps.textContent = fmtDateAr(dayDate(d));
     dTitle.textContent = (ui.ordinals && ui.ordinals[d - 1]) || (ui.dayTitle + ' ' + ar(d));
@@ -516,14 +517,27 @@
       currentRec = rec;
       var want = rec.s || DEFAULT_SONG;
       if (want !== curSong) fadeSong(want);
+      if (wantReveal) { wantReveal = false; revealLetter(); }
     }).catch(function () {
       if (currentDay !== d) return;
       currentRec = { t: ui.retry };
+      if (wantReveal) { wantReveal = false; revealLetter(); }
     });
   }
 
+  // A tap while the drawer is still loading is remembered, not dropped.
   function revealLetter() {
-    if (!currentRec || dayOpen === false) return;
+    if (dayOpen === false) return;
+    if (!currentRec) {
+      wantReveal = true;
+      envelope.classList.add('open');
+      dayScreen.classList.add('letter-open');
+      letterText.textContent = ui.loading || '';
+      letterText.classList.add('pending');
+      salutationEl.style.display = 'none';
+      letterSign.style.display = 'none';
+      return;
+    }
     var pending = !currentRec.t;
     letterText.textContent = pending ? ui.pending : currentRec.t;
     letterText.classList.toggle('pending', pending);
@@ -596,6 +610,7 @@
   function closeDay() {
     if (!dayOpen) return;
     dayOpen = false;
+    wantReveal = false;
     if (curSong !== DEFAULT_SONG) fadeSong(DEFAULT_SONG);
     dayScreen.classList.remove('in');
     setTimeout(function () {
