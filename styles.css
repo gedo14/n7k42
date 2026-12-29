@@ -535,6 +535,18 @@ img{max-width:100%}
 .letter-text{margin:0;font-size:.95rem;line-height:1.95;white-space:pre-line}
 .letter-text.multi{text-align:right}
 .letter-sign{font-family:"Aref Ruqaa",serif;font-size:.9rem;color:#8a3b57;margin:14px 0 0;text-align:left}
+.reveal{display:block;width:100%;margin:14px 0 2px;padding:13px 14px;border-radius:10px;
+  border:1px solid rgba(180,80,120,.45);background:linear-gradient(#fff6f8,#fbe6ee);color:#a5315c;
+  font-family:"Tajawal",sans-serif;font-size:.95rem;line-height:1.6;text-align:center;
+  box-shadow:0 4px 10px rgba(120,30,70,.12);transition:transform .18s var(--ease),opacity .2s}
+.reveal[hidden]{display:none}
+.reveal:active{transform:scale(.985)}
+.reveal:disabled{opacity:.6}
+.gallery{margin:14px 0 0;display:flex;flex-direction:column;gap:12px}
+.gallery[hidden]{display:none}
+.gal-shot{margin:0;border-radius:6px;overflow:hidden;border:1px solid rgba(120,60,90,.18);background:#efe4dc}
+.gal-shot img{display:block;width:100%;height:auto}
+.gal-text{margin:2px 0 0;font-size:.95rem;line-height:1.95;white-space:pre-line;text-align:right;color:var(--plum)}
 .letter.loading .letter-text{opacity:.45}
 .pill{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 20px;border-radius:999px;
   border:1px solid rgba(246,236,230,.7);color:var(--ivory);font-size:12px;margin-top:16px;background:transparent;

@@ -18,6 +18,7 @@
   var letterText = $('letterText'), letterSign = $('letterSign'), photoBlock = $('photoBlock');
   var openLetterBtn = $('openLetter'), openLetterLabel = $('openLetterLabel');
   var closeDayBtn = $('closeDay'), closeDayLabel = $('closeDayLabel'), dayClose = $('dayClose');
+  var revealBtn = $('revealBtn'), revealLabel = $('revealLabel'), gallery = $('gallery');
   var toastEl = $('toast'), song = $('song'), soundBtn = $('soundBtn'), lockBtn = $('lockBtn');
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,6 +26,7 @@
   var mode = 'real', textsPath = 'd.json';
   var unlocked = 1, lastYMD = '', busy = false, objUrl = null, textsP = null;
   var currentDay = 0, currentRec = null, dayOpen = false;
+  var master = false, galleryUrls = [], gallerySeq = 0;
 
   try { soundOn = localStorage.getItem(K_SOUND) !== 'off'; } catch (e) {}
 
@@ -120,6 +122,17 @@
   }
   function derive(pin, path) {
     return meta(path).then(function (m) { return deriveFrom(pin, m); });
+  }
+  // m.json and m2.json each wrap the same content key with a different code.
+  function unwrapK(pin, path) {
+    return meta(path).then(function (m) {
+      if (!m || !m.w) throw new Error('nowrap');
+      return deriveFrom(pin, m).then(function (dk) {
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(m.w.iv) }, dk, b64d(m.w.ct));
+      });
+    }).then(function (raw) {
+      return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']);
+    });
   }
   function decJSON(path, k) {
     return fetch(path, { cache: 'no-store' }).then(function (r) {
@@ -249,12 +262,17 @@
     busy = true;
     lock.classList.add('busy');
     var pin = buf;
-    derive(pin, 'm.json').then(function (k) {
-      return decJSON('u.json', k).then(function (u) { return { k: k, u: u }; });
-    }).then(function (res) {
-      key = res.k; ui = res.u; mode = 'real';
+    unwrapK(pin, 'm.json').then(function (k) {
+      master = false;
+      return k;
+    }).catch(function () {
+      return unwrapK(pin, 'm2.json').then(function (k) { master = true; return k; });
+    }).then(function (k) {
+      key = k; mode = 'real';
       textsPath = 'd.json';
       textsP = null;
+      return decJSON('u.json', k).then(function (u) { ui = u; });
+    }).then(function () {
       remember(key, 'real');
       buf = ''; paintDots(); busy = false;
       lock.classList.remove('busy');
@@ -325,16 +343,19 @@
     return now;
   }
 
+  // With the master code every drawer is open, present and future.
+  function gate() { return master ? TOTAL : unlocked; }
+
   function render() {
     var now = computeUnlocked();
     lastYMD = now;
     metaLine.textContent = ui.meta.replace('{date}', fmtDate(new Date())).replace('{n}', String(unlocked));
     inviteEl.textContent = ui.invite;
     leftLine.textContent = unlocked >= TOTAL ? ui.lastLine : ui.left.replace('{n}', String(TOTAL - unlocked));
-    var seen = seenList(), html = '';
+    var seen = seenList(), html = '', top = gate();
     for (var d = 1; d <= TOTAL; d++) {
       var cls = 'dr t' + (((d - 1) % 11) + 1);
-      if (d > unlocked) cls += ' locked';
+      if (d > top) cls += ' locked';
       if (d === unlocked) cls += ' today';
       if (d === 29) cls += ' d29';
       if (d === TOTAL) cls += ' d30';
@@ -381,7 +402,7 @@
     var b = e.target.closest('.dr');
     if (!b) return;
     var d = parseInt(b.getAttribute('data-day'), 10);
-    if (d > unlocked) {
+    if (d > gate()) {
       toast(ui.locked.replace('{date}', fmtDateAr(dayDate(d))));
       return;
     }
@@ -422,6 +443,14 @@
     letterImg.removeAttribute('src');
     letterPhoto.hidden = true;
     photoBlock.hidden = true;
+    revealBtn.hidden = true;
+    revealBtn.disabled = false;
+    revealLabel.textContent = '';
+    gallerySeq++;
+    gallery.innerHTML = '';
+    gallery.hidden = true;
+    for (var gi = 0; gi < galleryUrls.length; gi++) URL.revokeObjectURL(galleryUrls[gi]);
+    galleryUrls = [];
     envelope.classList.remove('open');
     dayScreen.classList.remove('letter-open','long');
     openLetterLabel.textContent = ui.openLetter;
@@ -468,12 +497,58 @@
       letterImg.src = objUrl;
       letterPhoto.hidden = false;
     }
+    revealLabel.textContent = currentRec.b || '';
+    revealBtn.hidden = !currentRec.b;
+    revealBtn.disabled = false;
     }
     envelope.classList.add('open');
     dayScreen.classList.add('letter-open');
   }
   seal.addEventListener('click', revealLetter);
   openLetterBtn.addEventListener('click', revealLetter);
+
+  // Day 6 style reveal: the photos and their text exist only after the tap.
+  revealBtn.addEventListener('click', function () {
+    if (!currentRec || !currentRec.g || !currentRec.g.length || revealBtn.disabled) return;
+    revealBtn.disabled = true;
+    var names = currentRec.g.slice();
+    var seq = ++gallerySeq;
+    Promise.all(names.map(function (n) {
+      return fetch(n + '.json', { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('net');
+        return r.json();
+      }).then(function (env) {
+        return decBytes(env, key).then(function (buf) { return { buf: buf, mime: env.mime }; });
+      });
+    })).then(function (items) {
+      if (seq !== gallerySeq || !dayOpen) return;
+      gallery.innerHTML = '';
+      items.forEach(function (it) {
+        var url = URL.createObjectURL(new Blob([it.buf], { type: it.mime || 'image/jpeg' }));
+        galleryUrls.push(url);
+        var fig = document.createElement('figure');
+        fig.className = 'gal-shot';
+        var img = document.createElement('img');
+        img.alt = '';
+        img.src = url;
+        fig.appendChild(img);
+        gallery.appendChild(fig);
+      });
+      if (currentRec.gt) {
+        var p = document.createElement('p');
+        p.className = 'gal-text';
+        p.textContent = currentRec.gt;
+        gallery.appendChild(p);
+      }
+      gallery.hidden = false;
+      revealBtn.hidden = true;
+      setTimeout(function () {
+        try { gallery.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { letter.scrollTop = letter.scrollHeight; }
+      }, 80);
+    }).catch(function () {
+      revealBtn.disabled = false;
+    });
+  });
 
   function closeDay() {
     if (!dayOpen) return;
@@ -487,6 +562,12 @@
       letterImg.removeAttribute('src');
       letterPhoto.hidden = true;
       photoBlock.hidden = true;
+      revealBtn.hidden = true;
+      gallerySeq++;
+      gallery.innerHTML = '';
+      gallery.hidden = true;
+      for (var gj = 0; gj < galleryUrls.length; gj++) URL.revokeObjectURL(galleryUrls[gj]);
+      galleryUrls = [];
     }, 420);
   }
   dayClose.addEventListener('click', closeDay);
