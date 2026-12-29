@@ -194,14 +194,14 @@
   soundBtn.classList.toggle('off', !soundOn);
   soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
   song.addEventListener('error', function () { audioBroken = true; soundBtn.hidden = true; });
-  var primed = false, priming = false;
+  var primed = false, priming = false, started = false;
   function primeAudio() {
-    if (primed || priming || audioBroken) return;
+    if (started || primed || priming || audioBroken) return;
     priming = true;
     var v = song.volume;
     song.volume = 0;
     var done = function (ok) {
-      if (ok) { primed = true; try { song.pause(); song.currentTime = 0; } catch (e) {} }
+      if (ok && !started) { primed = true; try { song.pause(); song.currentTime = 0; } catch (e) {} }
       song.volume = v;
       priming = false;
     };
@@ -221,6 +221,7 @@
   }
   function tryPlay() {
     if (audioBroken || !soundOn) return;
+    started = true;
     try { song.currentTime = 0; } catch (e) {}
     try {
       var p = song.play();
@@ -703,7 +704,7 @@
     var wasOpen = false;
     try { wasOpen = localStorage.getItem(K_OPEN) === '1'; } catch (e) {}
     if (wasOpen) { stage.classList.add('open'); }
-    if (fresh) tryPlay(); else armFirstTap();
+    if (fresh) { if (song.paused) tryPlay(); } else armFirstTap();
     setTimeout(function () { lock.style.display = 'none'; }, 720);
     if (fresh) setTimeout(showWelcome, 850);
   }
