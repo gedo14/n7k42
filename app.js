@@ -20,6 +20,8 @@
   var closeDayBtn = $('closeDay'), closeDayLabel = $('closeDayLabel'), dayClose = $('dayClose');
   var revealBtn = $('revealBtn'), revealLabel = $('revealLabel'), gallery = $('gallery');
   var toastEl = $('toast'), song = $('song'), soundBtn = $('soundBtn'), lockBtn = $('lockBtn');
+  var welcomeEl = $('welcome'), welcomeBtn = $('welcomeBtn'), welcomeBtnLabel = $('welcomeBtnLabel');
+  var welcomeText = $('welcomeText'), welcomeReply = $('welcomeReply'), welcomeClose = $('welcomeClose');
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var audioBroken = false, soundOn = true, key = null, ui = null;
@@ -225,6 +227,42 @@
       if (p && p.catch) p.catch(function () { armFirstTap(); });
     } catch (e) { armFirstTap(); }
   }
+  // Each drawer can carry its own track (entry.s); otherwise the default song plays.
+  var DEFAULT_SONG = song.getAttribute('src') || 's.mp3';
+  var curSong = DEFAULT_SONG, songFade = null;
+  function switchSong(src, restart) {
+    src = src || DEFAULT_SONG;
+    if (src === curSong && !restart) return;
+    curSong = src;
+    clearInterval(songFade);
+    if (song.getAttribute('src') !== src) {
+      song.setAttribute('src', src);
+      try { song.load(); } catch (e) {}
+    }
+    if (!soundOn || audioBroken) return;
+    try { song.currentTime = 0; } catch (e) {}
+    var p = song.play();
+    if (p && p.catch) p.catch(function () { armFirstTap(); });
+  }
+  function fadeSong(src) {
+    if (!soundOn || audioBroken || reduced || curSong === src) return switchSong(src, true);
+    var from = song.volume, t0 = performance.now();
+    clearInterval(songFade);
+    songFade = setInterval(function () {
+      var p = Math.min(1, (performance.now() - t0) / 240);
+      song.volume = Math.max(0, from * (1 - p));
+      if (p < 1) return;
+      clearInterval(songFade);
+      switchSong(src, true);
+      var t1 = performance.now();
+      songFade = setInterval(function () {
+        var q = Math.min(1, (performance.now() - t1) / 420);
+        song.volume = q;
+        if (q >= 1) { clearInterval(songFade); song.volume = 1; }
+      }, 40);
+    }, 40);
+  }
+
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn;
     try { localStorage.setItem(K_SOUND, soundOn ? 'on' : 'off'); } catch (e) {}
@@ -476,6 +514,8 @@
     }).then(function (rec) {
       if (currentDay !== d) return;
       currentRec = rec;
+      var want = rec.s || DEFAULT_SONG;
+      if (want !== curSong) fadeSong(want);
     }).catch(function () {
       if (currentDay !== d) return;
       currentRec = { t: ui.retry };
@@ -556,6 +596,7 @@
   function closeDay() {
     if (!dayOpen) return;
     dayOpen = false;
+    if (curSong !== DEFAULT_SONG) fadeSong(DEFAULT_SONG);
     dayScreen.classList.remove('in');
     setTimeout(function () {
       dayScreen.hidden = true;
@@ -609,6 +650,32 @@
     buildFloat();
   }
 
+  /* ---------- welcome ---------- */
+  function showWelcome() {
+    if (!welcomeEl || !ui || !ui.welcome) return;
+    welcomeBtnLabel.textContent = ui.welcomeBtn || '';
+    welcomeText.textContent = ui.welcome;
+    welcomeReply.textContent = ui.welcomeReply || '';
+    welcomeReply.hidden = true;
+    welcomeBtn.disabled = false;
+    welcomeEl.classList.remove('revealed');
+    welcomeEl.hidden = false;
+    requestAnimationFrame(function () { welcomeEl.classList.add('in'); });
+  }
+  function hideWelcome() {
+    if (!welcomeEl || welcomeEl.hidden) return;
+    welcomeEl.classList.remove('in');
+    setTimeout(function () { welcomeEl.hidden = true; welcomeEl.classList.remove('revealed'); }, 460);
+  }
+  if (welcomeBtn) welcomeBtn.addEventListener('click', function () {
+    if (welcomeBtn.disabled) return;
+    welcomeBtn.disabled = true;
+    welcomeEl.classList.add('revealed');
+    welcomeReply.hidden = false;
+  });
+  if (welcomeClose) welcomeClose.addEventListener('click', hideWelcome);
+  if (welcomeEl) welcomeEl.addEventListener('click', function (e) { if (e.target === welcomeEl) hideWelcome(); });
+
   function enterApp(fresh) {
     applyStrings();
     lock.classList.add('gone');
@@ -620,6 +687,7 @@
     if (wasOpen) { stage.classList.add('open'); }
     if (fresh) tryPlay(); else armFirstTap();
     setTimeout(function () { lock.style.display = 'none'; }, 720);
+    if (fresh) setTimeout(showWelcome, 850);
   }
 
   function forget() {

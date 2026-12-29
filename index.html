@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Amiri:wght@400;700&family=Tajawal:wght@300;400;500;700&family=Dancing+Script:wght@500;600;700&family=Cormorant+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=1798561084">
+<link rel="stylesheet" href="styles.css?v=1798579671">
 </head>
 <body>
 
@@ -201,10 +201,19 @@
   <button class="pill dim" id="closeDay" type="button"><span id="closeDayLabel"></span></button>
 </div>
 
+<div class="welcome" id="welcome" hidden>
+  <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcomeText">
+    <button class="welcome-x" id="welcomeClose" type="button" aria-label="close">&#10005;</button>
+    <button class="welcome-btn" id="welcomeBtn" type="button"><span id="welcomeBtnLabel"></span></button>
+    <p class="welcome-text" id="welcomeText"></p>
+    <p class="welcome-reply" id="welcomeReply" hidden></p>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <audio id="song" src="s.mp3" loop preload="auto"></audio>
 
-<script src="app.js?v=1798561084"></script>
+<script src="app.js?v=1798579671"></script>
 </body>
 </html>
