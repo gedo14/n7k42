@@ -228,7 +228,10 @@
     } catch (e) { armFirstTap(); }
   }
   // Each drawer can carry its own track (entry.s); otherwise the default song plays.
-  var DEFAULT_SONG = song.getAttribute('src') || 's.mp3';
+  // His song is the site's default for one day only: until the start of 31 December, Cairo.
+  var HIS_SONG = 'song7.mp3', BASE_SONG = 's.mp3', HIS_UNTIL = '2026-12-31';
+  function defaultSong() { return cairoYMD(new Date()) < HIS_UNTIL ? HIS_SONG : BASE_SONG; }
+  var DEFAULT_SONG = defaultSong();
   var curSong = DEFAULT_SONG, songFade = null;
   function switchSong(src, restart) {
     src = src || DEFAULT_SONG;
@@ -724,6 +727,12 @@
     lock.classList.remove('gone');
     stage.hidden = true;
     forget();
+    // the track starts with the page, before any code is entered
+    var d0 = defaultSong();
+    curSong = d0;
+    if (song.getAttribute('src') !== d0) song.setAttribute('src', d0);
+    tryPlay();
+    armFirstTap();
   }
 
   /* ---------- midnight ---------- */
@@ -732,6 +741,12 @@
     tickCountdown();
     if (document.hidden) return;
     var now = cairoYMD(new Date());
+    var wantDefault = defaultSong();
+    if (wantDefault !== DEFAULT_SONG) {
+      var wasDefault = curSong === DEFAULT_SONG;
+      DEFAULT_SONG = wantDefault;
+      if (wasDefault && !dayOpen) fadeSong(DEFAULT_SONG);
+    }
     if (now !== lastYMD) {
       var before = unlocked;
       render();
