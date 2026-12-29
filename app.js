@@ -463,12 +463,15 @@
 
     loadTexts().then(function (list) {
       var rec = list[d - 1] || { t: '' };
-      if (!rec.p) return { t: rec.t, blocked: false };
+      var head = { t: rec.t, b: rec.b, g: rec.g, gt: rec.gt, blocked: false };
+      if (!rec.p) return head;
       return fetch(rec.p + '.json', { cache: 'no-store' }).then(function (r) {
         if (!r.ok) throw new Error('net');
         return r.json();
       }).then(function (env) {
-        return decBytes(env, key).then(function (buf) { return { t: rec.t, buf: buf, mime: env.mime }; });
+        return decBytes(env, key).then(function (buf) {
+          return { t: rec.t, b: rec.b, g: rec.g, gt: rec.gt, buf: buf, mime: env.mime };
+        });
       });
     }).then(function (rec) {
       if (currentDay !== d) return;
