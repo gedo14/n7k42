@@ -613,3 +613,8 @@ img{max-width:100%}
 @keyframes pop{0%{opacity:0;transform:scale(.86) translateY(8px)}60%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
 .welcome.revealed .welcome-card{animation:cardNudge .55s var(--ease)}
 @keyframes cardNudge{0%,100%{transform:translateY(0)}38%{transform:translateY(-7px)}}
+
+/* ---------- letter video ---------- */
+.letter-video{margin:14px 0 0;border-radius:6px;overflow:hidden;border:1px solid rgba(120,60,90,.18);background:#1b0f18}
+.letter-video[hidden]{display:none}
+.letter-video video{display:block;width:100%;height:auto;background:#1b0f18}

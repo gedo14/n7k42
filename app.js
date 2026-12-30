@@ -16,6 +16,7 @@
   var envelope = $('envelope'), seal = $('seal'), letter = $('letter');
   var salutationEl = $('salutation'), letterPhoto = $('letterPhoto'), letterImg = $('letterImg');
   var letterText = $('letterText'), letterSign = $('letterSign'), photoBlock = $('photoBlock');
+  var letterVideo = $('letterVideo'), videoEl = $('videoEl');
   var openLetterBtn = $('openLetter'), openLetterLabel = $('openLetterLabel');
   var closeDayBtn = $('closeDay'), closeDayLabel = $('closeDayLabel'), dayClose = $('dayClose');
   var revealBtn = $('revealBtn'), revealLabel = $('revealLabel'), gallery = $('gallery');
@@ -28,7 +29,7 @@
   var mode = 'real', textsPath = 'd.json';
   var unlocked = 1, lastYMD = '', busy = false, objUrl = null, textsP = null;
   var currentDay = 0, currentRec = null, dayOpen = false;
-  var master = false, galleryUrls = [], gallerySeq = 0, wantReveal = false;
+  var master = false, galleryUrls = [], gallerySeq = 0, wantReveal = false, videoUrl = null, songHeldForVideo = false;
 
   try { soundOn = localStorage.getItem(K_SOUND) !== 'off'; } catch (e) {}
 
@@ -486,6 +487,7 @@
     letterImg.removeAttribute('src');
     letterPhoto.hidden = true;
     photoBlock.hidden = true;
+    hideVideo();
     revealBtn.hidden = true;
     revealBtn.disabled = false;
     revealLabel.textContent = '';
@@ -506,14 +508,22 @@
 
     loadTexts().then(function (list) {
       var rec = list[d - 1] || { t: '' };
-      var head = { t: rec.t, b: rec.b, g: rec.g, gt: rec.gt, s: rec.s, blocked: false };
-      if (!rec.p) return head;
-      return fetch(rec.p + '.json', { cache: 'no-store' }).then(function (r) {
+      var head = { t: rec.t, b: rec.b, g: rec.g, gt: rec.gt, s: rec.s, v: rec.v, blocked: false };
+      var pV = rec.v ? fetch(rec.v + '.json', { cache: 'no-store' }).then(function (r) {
         if (!r.ok) throw new Error('net');
         return r.json();
       }).then(function (env) {
-        return decBytes(env, key).then(function (buf) {
-          return { t: rec.t, b: rec.b, g: rec.g, gt: rec.gt, s: rec.s, buf: buf, mime: env.mime };
+        return decBytes(env, key).then(function (buf) { head.vbuf = buf; head.vmime = env.mime || 'video/mp4'; });
+      }).catch(function () {}) : Promise.resolve();
+      return pV.then(function () {
+        if (!rec.p) return head;
+        return fetch(rec.p + '.json', { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw new Error('net');
+          return r.json();
+        }).then(function (env) {
+          return decBytes(env, key).then(function (buf) {
+            return { t: rec.t, b: rec.b, g: rec.g, gt: rec.gt, s: rec.s, v: rec.v, vbuf: head.vbuf, vmime: head.vmime, buf: buf, mime: env.mime };
+          });
         });
       });
     }).then(function (rec) {
@@ -530,6 +540,28 @@
   }
 
   // A tap while the drawer is still loading is remembered, not dropped.
+  function hideVideo() {
+    try { videoEl.pause(); } catch (e) {}
+    videoEl.removeAttribute('src');
+    try { videoEl.load(); } catch (e) {}
+    letterVideo.hidden = true;
+    if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
+    resumeSongAfterVideo();
+  }
+  function resumeSongAfterVideo() {
+    if (!songHeldForVideo) return;
+    songHeldForVideo = false;
+    if (!soundOn || audioBroken) return;
+    var p = song.play();
+    if (p && p.catch) p.catch(function () {});
+  }
+  // The video never starts on its own; when she plays it, the song steps aside.
+  videoEl.addEventListener('play', function () {
+    if (!song.paused) { songHeldForVideo = true; try { song.pause(); } catch (e) {} }
+  });
+  videoEl.addEventListener('pause', resumeSongAfterVideo);
+  videoEl.addEventListener('ended', resumeSongAfterVideo);
+
   function revealLetter() {
     if (dayOpen === false) return;
     if (!currentRec) {
@@ -557,6 +589,12 @@
       objUrl = URL.createObjectURL(blob);
       letterImg.src = objUrl;
       letterPhoto.hidden = false;
+    }
+    if (currentRec.vbuf) {
+      if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
+      videoUrl = URL.createObjectURL(new Blob([currentRec.vbuf], { type: currentRec.vmime || 'video/mp4' }));
+      videoEl.src = videoUrl;
+      letterVideo.hidden = false;
     }
     revealLabel.textContent = currentRec.b || '';
     revealBtn.hidden = !currentRec.b;
@@ -625,6 +663,7 @@
       letterImg.removeAttribute('src');
       letterPhoto.hidden = true;
       photoBlock.hidden = true;
+      hideVideo();
       revealBtn.hidden = true;
       gallerySeq++;
       gallery.innerHTML = '';
