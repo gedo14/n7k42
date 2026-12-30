@@ -16,7 +16,8 @@
   var envelope = $('envelope'), seal = $('seal'), letter = $('letter');
   var salutationEl = $('salutation'), letterPhoto = $('letterPhoto'), letterImg = $('letterImg');
   var letterText = $('letterText'), letterSign = $('letterSign'), photoBlock = $('photoBlock');
-  var letterVideo = $('letterVideo'), videoEl = $('videoEl');
+  var letterVideo = $('letterVideo'), videoEl = $('videoEl'), videoNote = $('videoNote');
+  var trick = $('trick'), trickBtn = $('trickBtn'), trickLabel = $('trickLabel'), trickReply = $('trickReply');
   var openLetterBtn = $('openLetter'), openLetterLabel = $('openLetterLabel');
   var closeDayBtn = $('closeDay'), closeDayLabel = $('closeDayLabel'), dayClose = $('dayClose');
   var revealBtn = $('revealBtn'), revealLabel = $('revealLabel'), gallery = $('gallery');
@@ -509,21 +510,13 @@
     loadTexts().then(function (list) {
       var rec = list[d - 1] || { t: '' };
       var head = { t: rec.t, b: rec.b, g: rec.g, gt: rec.gt, s: rec.s, v: rec.v, blocked: false };
-      var pV = rec.v ? fetch(rec.v + '.json', { cache: 'no-store' }).then(function (r) {
+      if (!rec.p) return head;
+      return fetch(rec.p + '.json', { cache: 'no-store' }).then(function (r) {
         if (!r.ok) throw new Error('net');
         return r.json();
       }).then(function (env) {
-        return decBytes(env, key).then(function (buf) { head.vbuf = buf; head.vmime = env.mime || 'video/mp4'; });
-      }).catch(function () {}) : Promise.resolve();
-      return pV.then(function () {
-        if (!rec.p) return head;
-        return fetch(rec.p + '.json', { cache: 'no-store' }).then(function (r) {
-          if (!r.ok) throw new Error('net');
-          return r.json();
-        }).then(function (env) {
-          return decBytes(env, key).then(function (buf) {
-            return { t: rec.t, b: rec.b, g: rec.g, gt: rec.gt, s: rec.s, v: rec.v, vbuf: head.vbuf, vmime: head.vmime, buf: buf, mime: env.mime };
-          });
+        return decBytes(env, key).then(function (buf) {
+          return { t: rec.t, b: rec.b, g: rec.g, gt: rec.gt, s: rec.s, v: rec.v, buf: buf, mime: env.mime };
         });
       });
     }).then(function (rec) {
@@ -532,11 +525,35 @@
       var want = rec.s || DEFAULT_SONG;
       if (want !== curSong) fadeSong(want);
       if (wantReveal) { wantReveal = false; revealLetter(); }
+      if (rec.v) loadVideo(d, rec.v);
     }).catch(function () {
       if (currentDay !== d) return;
       currentRec = { t: ui.retry };
       if (wantReveal) { wantReveal = false; revealLetter(); }
     });
+  }
+
+  // The video arrives on its own; his words are readable straight away.
+  function loadVideo(d, name) {
+    fetch(name + '.bin', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('net');
+      return r.arrayBuffer();
+    }).then(function (ab) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(ab, 0, 12) }, key, new Uint8Array(ab, 12));
+    }).then(function (buf) {
+      if (currentDay !== d || !currentRec || currentRec.v !== name) return;
+      currentRec.vbuf = buf;
+      currentRec.vmime = 'video/mp4';
+      if (dayOpen && dayScreen.classList.contains('letter-open')) attachVideo();
+    }).catch(function () {});
+  }
+  function attachVideo() {
+    if (!currentRec || !currentRec.vbuf) return;
+    if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
+    videoUrl = URL.createObjectURL(new Blob([currentRec.vbuf], { type: currentRec.vmime || 'video/mp4' }));
+    videoEl.src = videoUrl;
+    letterVideo.hidden = false;
+    if (videoNote) videoNote.hidden = true;
   }
 
   // A tap while the drawer is still loading is remembered, not dropped.
@@ -545,6 +562,7 @@
     videoEl.removeAttribute('src');
     try { videoEl.load(); } catch (e) {}
     letterVideo.hidden = true;
+    if (videoNote) { videoNote.hidden = true; videoNote.textContent = ''; }
     if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
     resumeSongAfterVideo();
   }
@@ -590,11 +608,9 @@
       letterImg.src = objUrl;
       letterPhoto.hidden = false;
     }
-    if (currentRec.vbuf) {
-      if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
-      videoUrl = URL.createObjectURL(new Blob([currentRec.vbuf], { type: currentRec.vmime || 'video/mp4' }));
-      videoEl.src = videoUrl;
-      letterVideo.hidden = false;
+    if (currentRec.v) {
+      if (currentRec.vbuf) attachVideo();
+      else if (videoNote) { videoNote.textContent = ui.loading || ''; videoNote.hidden = false; }
     }
     revealLabel.textContent = currentRec.b || '';
     revealBtn.hidden = !currentRec.b;
@@ -705,6 +721,8 @@
     document.title = ui.title;
     var ab = $('aboveLine');
     if (ab && ui.above) ab.textContent = ui.above;
+    if (trickLabel) trickLabel.textContent = ui.trickBtn || '';
+    if (trickReply) trickReply.textContent = ui.trickReply || ui.welcomeReply || '';
     buildFloat();
   }
 
@@ -732,6 +750,14 @@
     welcomeReply.hidden = false;
   });
   if (welcomeClose) welcomeClose.addEventListener('click', hideWelcome);
+  // the same little trick, always on the wardrobe, and repeatable
+  if (trickBtn) trickBtn.addEventListener('click', function () {
+    if (!trickReply) return;
+    trickReply.hidden = false;
+    trickReply.style.animation = 'none';
+    void trickReply.offsetWidth;
+    trickReply.style.animation = '';
+  });
   if (welcomeEl) welcomeEl.addEventListener('click', function (e) { if (e.target === welcomeEl) hideWelcome(); });
 
   function enterApp(fresh) {
