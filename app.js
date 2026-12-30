@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var TOTAL = 30, PIN_LEN = 7, REFUSE_PIN = '0000000';
+  var TOTAL = 30, PIN_LEN = 7, MAX_LEN = 10, REFUSE_PIN = '0000000';
   var START_DATE = '2026-12-25';
   var K_SEEN = 's1', K_SOUND = 's2', K_OPEN = 'o1';
   var DB = 'v1', STORE = 'k';
@@ -26,7 +26,7 @@
   var welcomeText = $('welcomeText'), welcomeReply = $('welcomeReply'), welcomeClose = $('welcomeClose');
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var audioBroken = false, soundOn = true, key = null, ui = null;
+  var audioBroken = false, soundOn = true, key = null, keyRaw = null, ui = null;
   var mode = 'real', textsPath = 'd.json';
   var unlocked = 1, lastYMD = '', busy = false, objUrl = null, textsP = null;
   var currentDay = 0, currentRec = null, dayOpen = false;
@@ -39,6 +39,11 @@
     var s = '', d = String(n);
     for (var i = 0; i < d.length; i++) s += String.fromCharCode(1632 + (+d[i]));
     return s;
+  }
+  function b64(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s);
   }
   function b64d(s) {
     var bin = atob(s), u = new Uint8Array(bin.length);
@@ -134,8 +139,28 @@
       return deriveFrom(pin, m).then(function (dk) {
         return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(m.w.iv) }, dk, b64d(m.w.ct));
       });
-    }).then(function (raw) {
-      return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']);
+    });
+  }
+  // Every asset carries its own random salt; its key is HKDF(content key, salt).
+  var fkeys = {};
+  function keyFor(saltB64) {
+    if (!saltB64) return Promise.resolve(key);
+    if (!fkeys[saltB64]) {
+      fkeys[saltB64] = crypto.subtle.importKey('raw', keyRaw, 'HKDF', false, ['deriveKey'])
+        .then(function (h) {
+          return crypto.subtle.deriveKey(
+            { name: 'HKDF', hash: 'SHA-256', salt: b64d(saltB64), info: new TextEncoder().encode('n7k42 day') },
+            h, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        });
+    }
+    return fkeys[saltB64];
+  }
+  function importK(raw) {
+    keyRaw = raw;
+    fkeys = {};
+    return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['decrypt']).then(function (k) {
+      key = k;
+      return k;
     });
   }
   function decJSON(path, k) {
@@ -143,13 +168,17 @@
       if (!r.ok) throw new Error('net');
       return r.json();
     }).then(function (j) {
-      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(j.iv) }, k, b64d(j.ct));
+      return keyFor(j.s).then(function (kk) {
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(j.iv) }, kk || k, b64d(j.ct));
+      });
     }).then(function (buf) {
       return JSON.parse(new TextDecoder().decode(buf));
     });
   }
   function decBytes(rec, k) {
-    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(rec.iv) }, k, b64d(rec.ct));
+    return keyFor(rec.s).then(function (kk) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(rec.iv) }, kk || k, b64d(rec.ct));
+    });
   }
   function loadTexts() {
     if (!textsP) textsP = decJSON(textsPath, key).catch(function (e) { textsP = null; throw e; });
@@ -282,37 +311,49 @@
   var buf = '';
   function paintDots() {
     var html = '';
-    for (var i = 0; i < PIN_LEN; i++) html += '<span class="dot' + (i < buf.length ? ' on' : '') + '"></span>';
+    var shown = Math.max(PIN_LEN, buf.length);
+    for (var i = 0; i < shown; i++) html += '<span class="dot' + (i < buf.length ? ' on' : '') + (i >= PIN_LEN ? ' extra' : '') + '"></span>';
     dots.innerHTML = html;
   }
   function wrong() {
     lock.classList.add('shake');
     setTimeout(function () { lock.classList.remove('shake'); }, 460);
+    clearTimeout(softTimer);
     buf = ''; busy = false;
     lock.classList.remove('busy');
     paintDots();
   }
+  // Seven digits can be the start of the longer master code, so a miss there shakes
+  // and keeps what was typed; it clears itself only if nothing else is pressed.
+  var softTimer = null;
+  function softWrong() {
+    lock.classList.add('shake');
+    setTimeout(function () { lock.classList.remove('shake'); }, 460);
+    clearTimeout(softTimer);
+    softTimer = setTimeout(function () { buf = ''; paintDots(); }, 2600);
+  }
   function press(k) {
     if (busy) return;
     hideRefusal();
+    clearTimeout(softTimer);
     if (k === 'del') { buf = buf.slice(0, -1); paintDots(); return; }
-    if (buf.length >= PIN_LEN) return;
+    if (buf.length >= MAX_LEN) return;
     buf += k;
     paintDots();
-    if (buf.length === PIN_LEN) setTimeout(checkPin, 160);
+    if (buf.length === PIN_LEN || buf.length === MAX_LEN) setTimeout(checkPin, 160);
   }
   function checkPin() {
     if (busy) return;
+    var pin = buf;
+    var path = pin.length === PIN_LEN ? 'm.json' : (pin.length === MAX_LEN ? 'm2.json' : null);
+    if (!path) return;
     busy = true;
     lock.classList.add('busy');
-    var pin = buf;
-    unwrapK(pin, 'm.json').then(function (k) {
-      master = false;
-      return k;
-    }).catch(function () {
-      return unwrapK(pin, 'm2.json').then(function (k) { master = true; return k; });
+    unwrapK(pin, path).then(function (raw) {
+      master = (path === 'm2.json');
+      return importK(raw);
     }).then(function (k) {
-      key = k; mode = 'real';
+      mode = 'real';
       textsPath = 'd.json';
       textsP = null;
       return decJSON('u.json', k).then(function (u) { ui = u; });
@@ -326,6 +367,7 @@
       busy = false;
       lock.classList.remove('busy');
       if (pin === REFUSE_PIN) { buf = ''; paintDots(); showRefusal(); }
+      else if (pin.length === PIN_LEN) softWrong();
       else wrong();
     });
   }
@@ -349,7 +391,7 @@
     if (lock.classList.contains('gone')) return;
     if (/^[0-9]$/.test(e.key)) press(e.key);
     else if (e.key === 'Backspace') { e.preventDefault(); press('del'); }
-    else if (e.key === 'Enter' && buf.length === PIN_LEN) checkPin();
+    else if (e.key === 'Enter' && (buf.length === PIN_LEN || buf.length === MAX_LEN)) checkPin();
   });
 
   /* ---------- grid ---------- */
@@ -539,7 +581,10 @@
       if (!r.ok) throw new Error('net');
       return r.arrayBuffer();
     }).then(function (ab) {
-      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(ab, 0, 12) }, key, new Uint8Array(ab, 12));
+      var saltB = b64(new Uint8Array(ab, 0, 16));
+      return keyFor(saltB).then(function (kk) {
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(ab, 16, 12) }, kk || key, new Uint8Array(ab, 28));
+      });
     }).then(function (buf) {
       if (currentDay !== d || !currentRec || currentRec.v !== name) return;
       currentRec.vbuf = buf;

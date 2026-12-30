@@ -46,6 +46,7 @@ img{max-width:100%}
 }
 .dots{display:flex;gap:11px;justify-content:center;margin:6px 0 26px;direction:ltr}
 .dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(233,207,164,.5);transition:all .22s var(--ease)}
+.dot.extra{width:8px;height:8px}
 .dot.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 10px rgba(233,207,164,.6);transform:scale(1.12)}
 .lock.busy .dots{opacity:.4}
 .lock.shake .lock-inner{animation:shake .42s var(--ease)}
