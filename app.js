@@ -18,12 +18,13 @@
   var letterText = $('letterText'), letterSign = $('letterSign'), photoBlock = $('photoBlock');
   var letterVideo = $('letterVideo'), videoEl = $('videoEl'), videoNote = $('videoNote');
   var trick = $('trick'), trickBtn = $('trickBtn'), trickLabel = $('trickLabel'), trickReply = $('trickReply');
+  var trick2 = $('trick2'), trick2Btn = $('trick2Btn'), trick2Label = $('trick2Label'), trick2Reply = $('trick2Reply');
   var openLetterBtn = $('openLetter'), openLetterLabel = $('openLetterLabel');
   var closeDayBtn = $('closeDay'), closeDayLabel = $('closeDayLabel'), dayClose = $('dayClose');
   var revealBtn = $('revealBtn'), revealLabel = $('revealLabel'), gallery = $('gallery');
   var toastEl = $('toast'), song = $('song'), soundBtn = $('soundBtn'), lockBtn = $('lockBtn');
   var welcomeEl = $('welcome'), welcomeBtn = $('welcomeBtn'), welcomeBtnLabel = $('welcomeBtnLabel');
-  var welcomeText = $('welcomeText'), welcomeReply = $('welcomeReply'), welcomeClose = $('welcomeClose');
+  var welcomeText = $('welcomeText'), welcomeReply = $('welcomeReply'), welcomeClose = $('welcomeClose'), welcomeSong = $('welcomeSong');
 
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var audioBroken = false, soundOn = true, key = null, keyRaw = null, ui = null;
@@ -262,7 +263,12 @@
   // Each drawer can carry its own track (entry.s); otherwise the default song plays.
   // His song is the site's default for one day only: until the start of 31 December, Cairo.
   var HIS_SONG = 'song7.mp3', BASE_SONG = 's.mp3', HIS_UNTIL = '2026-12-31';
-  function defaultSong() { return cairoYMD(new Date()) < HIS_UNTIL ? HIS_SONG : BASE_SONG; }
+  var NY_SONG = 'n.mp3', NY_FROM = '2026-12-31', NY_UNTIL = '2027-01-02';
+  function defaultSong() {
+    var d = cairoYMD(new Date());
+    if (d >= NY_FROM && d < NY_UNTIL) return NY_SONG;
+    return d < HIS_UNTIL ? HIS_SONG : BASE_SONG;
+  }
   var DEFAULT_SONG = defaultSong();
   var curSong = DEFAULT_SONG, songFade = null;
   function switchSong(src, restart) {
@@ -768,6 +774,8 @@
     if (ab && ui.above) ab.textContent = ui.above;
     if (trickLabel) trickLabel.textContent = ui.trickBtn || '';
     if (trickReply) trickReply.textContent = ui.trickReply || ui.welcomeReply || '';
+    if (trick2Label) trick2Label.textContent = ui.trick2Btn || '';
+    if (trick2Reply) trick2Reply.textContent = ui.trick2Reply || '';
     buildFloat();
   }
 
@@ -776,6 +784,10 @@
     if (!welcomeEl || !ui || !ui.welcome) return;
     welcomeBtnLabel.textContent = ui.welcomeBtn || '';
     welcomeText.textContent = ui.welcome;
+    if (welcomeSong) {
+      welcomeSong.textContent = ui.welcomeSong || '';
+      welcomeSong.hidden = !ui.welcomeSong;
+    }
     welcomeReply.textContent = ui.welcomeReply || '';
     welcomeReply.hidden = true;
     welcomeBtn.disabled = false;
@@ -802,6 +814,13 @@
     trickReply.style.animation = 'none';
     void trickReply.offsetWidth;
     trickReply.style.animation = '';
+  });
+  if (trick2Btn) trick2Btn.addEventListener('click', function () {
+    if (!trick2Reply) return;
+    trick2Reply.hidden = false;
+    trick2Reply.style.animation = 'none';
+    void trick2Reply.offsetWidth;
+    trick2Reply.style.animation = '';
   });
   if (welcomeEl) welcomeEl.addEventListener('click', function (e) { if (e.target === welcomeEl) hideWelcome(); });
 

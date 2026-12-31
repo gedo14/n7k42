@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Amiri:wght@400;700&family=Tajawal:wght@300;400;500;700&family=Dancing+Script:wght@500;600;700&family=Cormorant+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=1798744633">
+<link rel="stylesheet" href="styles.css?v=1798745450">
 </head>
 <body>
 
@@ -98,6 +98,11 @@
   <div class="trick" id="trick">
     <button class="trick-btn" id="trickBtn" type="button"><span id="trickLabel"></span></button>
     <p class="trick-reply" id="trickReply" hidden></p>
+  </div>
+
+  <div class="trick trick-two" id="trick2">
+    <button class="trick-btn" id="trick2Btn" type="button"><span id="trick2Label"></span></button>
+    <p class="trick-reply" id="trick2Reply" hidden></p>
   </div>
 
   <div class="wardrobe" id="wardrobe">
@@ -213,6 +218,7 @@
     <button class="welcome-x" id="welcomeClose" type="button" aria-label="close">&#10005;</button>
     <button class="welcome-btn" id="welcomeBtn" type="button"><span id="welcomeBtnLabel"></span></button>
     <p class="welcome-text" id="welcomeText"></p>
+    <p class="welcome-song" id="welcomeSong" hidden></p>
     <p class="welcome-reply" id="welcomeReply" hidden></p>
   </div>
 </div>
@@ -221,6 +227,6 @@
 
 <audio id="song" loop preload="auto"></audio>
 
-<script src="app.js?v=1798744633"></script>
+<script src="app.js?v=1798745450"></script>
 </body>
 </html>

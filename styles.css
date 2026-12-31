@@ -606,6 +606,12 @@ img{max-width:100%}
 .welcome-btn[disabled]{opacity:.5;box-shadow:none}
 .welcome-text{margin:18px 2px 0;font-family:"Aref Ruqaa",serif;font-size:1.06rem;line-height:2.05;
   color:var(--plum);white-space:pre-line;text-align:center}
+.welcome-song{margin:14px 2px 0;font-family:"Aref Ruqaa",serif;font-size:1rem;line-height:1.95;
+  color:#8d2f57;background:rgba(255,242,246,.9);border:1px dashed rgba(180,80,120,.35);
+  border-radius:12px;padding:10px 12px;text-wrap:balance}
+.welcome-song[hidden]{display:none}
+.trick-two{margin-top:10px}
+.trick-two .trick-btn{border-color:rgba(246,236,230,.38);background:rgba(255,255,255,.05)}
 .welcome-reply{margin:14px 0 0;padding:14px 12px;border-radius:12px;text-align:center;
   font-family:"Aref Ruqaa",serif;font-size:1.1rem;line-height:1.9;color:#a5315c;
   background:rgba(255,242,246,.9);border:1px dashed rgba(180,80,120,.4);
