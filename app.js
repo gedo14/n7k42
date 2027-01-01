@@ -29,7 +29,7 @@
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var audioBroken = false, soundOn = true, key = null, keyRaw = null, ui = null;
   var mode = 'real', textsPath = 'd.json';
-  var unlocked = 1, lastYMD = '', busy = false, objUrl = null, textsP = null;
+  var unlocked = 1, lastYMD = '', busy = false, objUrl = null, textsP = null, textsList = null;
   var currentDay = 0, currentRec = null, dayOpen = false;
   var master = false, galleryUrls = [], gallerySeq = 0, wantReveal = false, videoUrl = null, songHeldForVideo = false;
 
@@ -182,7 +182,7 @@
     });
   }
   function loadTexts() {
-    if (!textsP) textsP = decJSON(textsPath, key).catch(function (e) { textsP = null; throw e; });
+    if (!textsP) textsP = decJSON(textsPath, key).then(function (list) { textsList = list; return list; }).catch(function (e) { textsP = null; textsList = null; throw e; });
     return textsP;
   }
 
@@ -352,6 +352,7 @@
       mode = 'real';
       textsPath = 'd.json';
       textsP = null;
+      textsList = null;
       return decJSON('u.json', k).then(function (u) { ui = u; });
     }).then(function () {
       remember(key, 'real');
@@ -506,10 +507,16 @@
   openBtn.addEventListener('click', function () { primeAudio(); openWardrobe(true); });
 
   /* ---------- day screen ---------- */
+  // One drawer can ask for its own atmosphere; everything else keeps the house style.
+  function setMood(mood) {
+    dayScreen.classList.toggle('mood-sad', mood === 'sad');
+  }
   function openDay(d) {
     currentDay = d;
     currentRec = null;
     wantReveal = false;
+    var known = textsList && textsList[d - 1];
+    setMood(known && known.mood);
     var finale = d === TOTAL;
     dCaps.textContent = fmtDateAr(dayDate(d));
     dTitle.textContent = (ui.ordinals && ui.ordinals[d - 1]) || (ui.dayTitle + ' ' + ar(d));
@@ -549,19 +556,20 @@
 
     loadTexts().then(function (list) {
       var rec = list[d - 1] || { t: '' };
-      var head = { t: rec.t, b: rec.b, g: rec.g, gt: rec.gt, s: rec.s, v: rec.v, pw: rec.pw, ph: rec.ph, blocked: false };
+      var head = { t: rec.t, b: rec.b, g: rec.g, gt: rec.gt, s: rec.s, v: rec.v, pw: rec.pw, ph: rec.ph, mood: rec.mood, blocked: false };
       if (!rec.p) return head;
       return fetch(rec.p + '.json', { cache: 'no-store' }).then(function (r) {
         if (!r.ok) throw new Error('net');
         return r.json();
       }).then(function (env) {
         return decBytes(env, key).then(function (buf) {
-          return { t: rec.t, b: rec.b, g: rec.g, gt: rec.gt, s: rec.s, v: rec.v, pw: rec.pw, ph: rec.ph, buf: buf, mime: env.mime };
+          return { t: rec.t, b: rec.b, g: rec.g, gt: rec.gt, s: rec.s, v: rec.v, pw: rec.pw, ph: rec.ph, mood: rec.mood, buf: buf, mime: env.mime };
         });
       });
     }).then(function (rec) {
       if (currentDay !== d) return;
       currentRec = rec;
+      setMood(rec.mood);
       var want = rec.s || DEFAULT_SONG;
       if (want !== curSong) fadeSong(want);
       if (wantReveal) { wantReveal = false; revealLetter(); }
@@ -723,6 +731,7 @@
     dayOpen = false;
     wantReveal = false;
     if (curSong !== DEFAULT_SONG) fadeSong(DEFAULT_SONG);
+    setMood(null);
     dayScreen.classList.remove('in');
     setTimeout(function () {
       dayScreen.hidden = true;
@@ -828,6 +837,7 @@
 
   function enterApp(fresh) {
     applyStrings();
+    loadTexts().catch(function () {});
     lock.classList.add('gone');
     stage.hidden = false;
     render();
