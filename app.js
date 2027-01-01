@@ -524,6 +524,9 @@
     if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
     letterImg.removeAttribute('src');
     letterPhoto.hidden = true;
+    letterPhoto.classList.remove('fit');
+    letterPhoto.style.aspectRatio = '';
+    letterPhoto.style.maxHeight = '';
     photoBlock.hidden = true;
     hideVideo();
     revealBtn.hidden = true;
@@ -646,6 +649,16 @@
       var blob = new Blob([currentRec.buf], { type: currentRec.mime || 'image/jpeg' });
       objUrl = URL.createObjectURL(blob);
       letterImg.src = objUrl;
+      // a photo that must be shown whole gets its own frame shape instead of the 4:5 crop
+      if (currentRec.pw && currentRec.ph) {
+        letterPhoto.classList.add('fit');
+        letterPhoto.style.aspectRatio = currentRec.pw + ' / ' + currentRec.ph;
+        letterPhoto.style.maxHeight = '46vh';
+      } else {
+        letterPhoto.classList.remove('fit');
+        letterPhoto.style.aspectRatio = '';
+        letterPhoto.style.maxHeight = '';
+      }
       letterPhoto.hidden = false;
     }
     if (currentRec.v) {
