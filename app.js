@@ -661,7 +661,7 @@
       if (currentRec.pw && currentRec.ph) {
         letterPhoto.classList.add('fit');
         letterPhoto.style.aspectRatio = currentRec.pw + ' / ' + currentRec.ph;
-        letterPhoto.style.maxHeight = '46vh';
+        letterPhoto.style.maxHeight = (currentRec.mood === 'sad') ? '36vh' : '46vh';
       } else {
         letterPhoto.classList.remove('fit');
         letterPhoto.style.aspectRatio = '';
