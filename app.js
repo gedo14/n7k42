@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var TOTAL = 30, PIN_LEN = 7, MAX_LEN = 10, REFUSE_PIN = '0000000';
+  var TOTAL = 30, PIN_LEN = 7, REFUSE_PIN = '0000000';
   var START_DATE = '2026-12-25';
   var K_SEEN = 's1', K_SOUND = 's2', K_OPEN = 'o1';
   var DB = 'v1', STORE = 'k';
@@ -317,47 +317,37 @@
   var buf = '';
   function paintDots() {
     var html = '';
-    var shown = Math.max(PIN_LEN, buf.length);
-    for (var i = 0; i < shown; i++) html += '<span class="dot' + (i < buf.length ? ' on' : '') + (i >= PIN_LEN ? ' extra' : '') + '"></span>';
+    for (var i = 0; i < PIN_LEN; i++) html += '<span class="dot' + (i < buf.length ? ' on' : '') + '"></span>';
     dots.innerHTML = html;
   }
   function wrong() {
     lock.classList.add('shake');
     setTimeout(function () { lock.classList.remove('shake'); }, 460);
-    clearTimeout(softTimer);
     buf = ''; busy = false;
     lock.classList.remove('busy');
     paintDots();
   }
-  // Seven digits can be the start of the longer master code, so a miss there shakes
-  // and keeps what was typed; it clears itself only if nothing else is pressed.
-  var softTimer = null;
-  function softWrong() {
-    lock.classList.add('shake');
-    setTimeout(function () { lock.classList.remove('shake'); }, 460);
-    clearTimeout(softTimer);
-    softTimer = setTimeout(function () { buf = ''; paintDots(); }, 2600);
-  }
+
   function press(k) {
     if (busy) return;
     hideRefusal();
-    clearTimeout(softTimer);
     if (k === 'del') { buf = buf.slice(0, -1); paintDots(); return; }
-    if (buf.length >= MAX_LEN) return;
+    if (buf.length >= PIN_LEN) return;
     buf += k;
     paintDots();
-    if (buf.length === PIN_LEN || buf.length === MAX_LEN) setTimeout(checkPin, 160);
+    if (buf.length === PIN_LEN) setTimeout(checkPin, 160);
   }
   function checkPin() {
     if (busy) return;
     var pin = buf;
-    var path = pin.length === PIN_LEN ? 'm.json' : (pin.length === MAX_LEN ? 'm2.json' : null);
-    if (!path) return;
+    if (pin.length !== PIN_LEN) return;
     busy = true;
     lock.classList.add('busy');
-    unwrapK(pin, path).then(function (raw) {
-      master = (path === 'm2.json');
+    unwrapK(pin, 'm.json').then(function (raw) {
+      master = false;
       return importK(raw);
+    }).catch(function () {
+      return unwrapK(pin, 'm2.json').then(function (raw) { master = true; return importK(raw); });
     }).then(function (k) {
       mode = 'real';
       textsPath = 'd.json';
@@ -373,7 +363,6 @@
       busy = false;
       lock.classList.remove('busy');
       if (pin === REFUSE_PIN) { buf = ''; paintDots(); showRefusal(); }
-      else if (pin.length === PIN_LEN) softWrong();
       else wrong();
     });
   }
@@ -397,7 +386,7 @@
     if (lock.classList.contains('gone')) return;
     if (/^[0-9]$/.test(e.key)) press(e.key);
     else if (e.key === 'Backspace') { e.preventDefault(); press('del'); }
-    else if (e.key === 'Enter' && (buf.length === PIN_LEN || buf.length === MAX_LEN)) checkPin();
+    else if (e.key === 'Enter' && buf.length === PIN_LEN) checkPin();
   });
 
   /* ---------- grid ---------- */
